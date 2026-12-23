@@ -146,9 +146,14 @@ def sync_cmd(
         console.print(f"  [yellow]Source errors isolated ({len(failed_sources)}):[/yellow] {names}")
 
     if summary.ranking.failed_story_ids:
+        detail = (
+            f" ({summary.ranking.sample_evaluation_error})"
+            if summary.ranking.sample_evaluation_error
+            else ""
+        )
         console.print(
             f"  [yellow]LLM evaluation failures isolated:[/yellow] "
-            f"{len(summary.ranking.failed_story_ids)}"
+            f"{len(summary.ranking.failed_story_ids)}{detail}"
         )
 
     if summary.ranking.curation_error:

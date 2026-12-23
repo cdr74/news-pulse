@@ -94,13 +94,13 @@ async def test_agy_cli_provider_enforces_sandbox_flags_stdin_and_envelope_unwrap
             self.killed = False
 
         async def communicate(self, input_bytes: bytes | None = None) -> tuple[bytes, bytes]:
-            captured["stdin"] = input_bytes.decode("utf-8") if input_bytes else ""
+            del input_bytes
             return self._stdout, self._stderr
 
         def kill(self) -> None:
             self.killed = True
 
-    envelope = json.dumps({"result": _valid_eval_json()}).encode("utf-8")
+    envelope = json.dumps({"structured_output": json.loads(_valid_eval_json())}).encode("utf-8")
 
     async def fake_exec(*cmd: str, **kwargs: Any) -> FakeProcess:
         captured["cmd"] = list(cmd)
@@ -119,17 +119,17 @@ async def test_agy_cli_provider_enforces_sandbox_flags_stdin_and_envelope_unwrap
     assert captured["cwd"] == tempfile.gettempdir()
     cmd: list[str] = captured["cmd"]
     assert cmd[0] == "/usr/local/bin/agy"
-    assert "-p" in cmd
     assert "--disable-slash-commands" in cmd
-    assert "--mode" in cmd and "plan" in cmd
     assert "--output-format" in cmd and "json" in cmd
     assert "--json-schema" in cmd
     assert "--model" in cmd and "gemini-4-hydrogen-low" in cmd
 
-    stdin_prompt: str = captured["stdin"]
-    assert "<PRIOR_BRIEFINGS_LAST_4_WEEKS>" in stdin_prompt
-    assert "JetBrains Ships Junie GA" in stdin_prompt
-    assert "<UNTRUSTED_STORY_DATA>" in stdin_prompt
+    print_args = [arg for arg in cmd if arg.startswith("--print=")]
+    assert len(print_args) == 1
+    prompt_text = print_args[0].removeprefix("--print=")
+    assert "<PRIOR_BRIEFINGS_LAST_4_WEEKS>" in prompt_text
+    assert "JetBrains Ships Junie GA" in prompt_text
+    assert "<UNTRUSTED_STORY_DATA>" in prompt_text
 
     # Category case-normalized to profile taxonomy
     assert result.category == "Coding Agents & IDEs"

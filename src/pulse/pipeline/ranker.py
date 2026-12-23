@@ -43,6 +43,7 @@ class RankingResult:
     new_evaluations: list[EditorialEvaluation] = field(default_factory=list)
     cache_hits: int = 0
     failed_story_ids: list[str] = field(default_factory=list)
+    sample_evaluation_error: str | None = None
     curation_merges_applied: int = 0
     curation_drops_applied: int = 0
     curation_error: str | None = None
@@ -161,6 +162,7 @@ class EditorialRanker:
         evaluations_by_id: dict[str, EditorialEvaluation] = {}
         new_evaluations: list[EditorialEvaluation] = []
         failed_story_ids: list[str] = []
+        sample_eval_error: str | None = None
         to_evaluate: list[StoryCluster] = []
         cache_hits = 0
 
@@ -177,7 +179,7 @@ class EditorialRanker:
 
             async def _eval_one(
                 cluster: StoryCluster,
-            ) -> tuple[str, EditorialEvaluation | None]:
+            ) -> tuple[str, EditorialEvaluation | None, str | None]:
                 async with semaphore:
                     try:
                         output = await self._provider.evaluate_story(
@@ -185,8 +187,8 @@ class EditorialRanker:
                             profile=profile,
                             prior_memory=prior_memory,
                         )
-                    except Exception:
-                        return cluster.id, None
+                    except Exception as exc:
+                        return cluster.id, None, str(exc)
 
                 normalized_category = normalize_category(output.category, profile.categories)
                 composite = compute_composite_score(output, cluster)
@@ -208,12 +210,14 @@ class EditorialRanker:
                     is_fluff=output.is_fluff,
                     evaluated_at=run_now,
                 )
-                return cluster.id, evaluation
+                return cluster.id, evaluation, None
 
             results = await asyncio.gather(*(_eval_one(cluster) for cluster in to_evaluate))
-            for story_id, evaluation in results:
+            for story_id, evaluation, error_text in results:
                 if evaluation is None:
                     failed_story_ids.append(story_id)
+                    if sample_eval_error is None and error_text:
+                        sample_eval_error = error_text
                 else:
                     evaluations_by_id[story_id] = evaluation
                     new_evaluations.append(evaluation)
@@ -310,6 +314,7 @@ class EditorialRanker:
             new_evaluations=new_evaluations,
             cache_hits=cache_hits,
             failed_story_ids=failed_story_ids,
+            sample_evaluation_error=sample_eval_error,
             curation_merges_applied=curation_merges,
             curation_drops_applied=curation_drops,
             curation_error=curation_error,

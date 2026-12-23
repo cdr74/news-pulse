@@ -1,5 +1,187 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-23T00:00:00Z",
-  "profiles": []
+  "generated_at": "2026-12-23T16:05:08Z",
+  "profiles": [
+    {
+      "id": "ai-sdlc",
+      "name": "AI SDLC Product Pulse",
+      "description": "Weekly high-signal product launches, model/IDE updates, and practical engineering news across AI-assisted software development lifecycles.",
+      "categories": [
+        "Coding Agents & IDEs",
+        "Models & APIs",
+        "CI/CD & DevOps",
+        "Testing & Evals",
+        "Security & Governance",
+        "Engineering Practice"
+      ],
+      "weeks": [
+        {
+          "iso_week": "2026-W52",
+          "date_range": "2026-12-16 – 2026-12-23",
+          "generated_at": "2026-12-23T16:05:08Z",
+          "total_scanned": 122,
+          "total_passed_sieve": 88,
+          "total_stories": 82,
+          "entries": [
+            {
+              "rank": 1,
+              "story_id": "fcad727c62c6117b7f81657d3ff1cb5e",
+              "headline": "Claude Code v2.1.354 Ships Opus 5.6 and Sonnet 5.6 Defaults With New Enterprise Controls",
+              "summary": "Claude Code v2.1.354 introduces Claude Opus 5.6 ($4/$20 per Mtok) and Sonnet 5.6 ($2/$10 per Mtok) with 1M-token context windows as the new defaults across most plans and cloud providers, automatically migrating saved 5.5 selections while resetting effort to medium without carrying over prior `/effort` or `/autocompact` settings. Enterprise plans keep the 5.6 models disabled until an admin opts in, and the default Opus model now requires data retention unless an organization is confirmed for zero data retention. The release also adds Opus 5.6 fast mode on Google Cloud Vertex, switches Microsoft Foundry's default to Sonnet 5.6, and holds back 5.6 defaults on the Claude apps gateway as well as Amazon Bedrock's Mantle endpoint and EU, Japan, and Australia regions.",
+              "why_it_matters": "Engineering and security leaders should immediately audit the new Opus data-retention requirement, Microsoft Foundry deployment prerequisites, and regional Bedrock fallback behavior before developers hit compliance or routing surprises. Teams adopting 5.6 gain 1M-context defaults and updated token pricing in daily coding workflows, but will need to reconfigure saved `/effort` and `/autocompact` preferences.",
+              "category": "Coding Agents & IDEs",
+              "substance_score": 0.92,
+              "outlet_count": 1,
+              "primary_source": "Claude Code Releases",
+              "is_official_vendor": true,
+              "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+              "related_links": [],
+              "published_at": "2026-12-21T19:35:06Z"
+            },
+            {
+              "rank": 2,
+              "story_id": "61b877b11865406f1aab71c80ae498e7",
+              "headline": "Cloudflare Reports Agentic Cyber Attacks Surging Against Unprotected Staging, QA, and PR Preview Environments",
+              "summary": "Cloudflare’s Cloudforce One team reports a 3,000% jump in incident response calls since December 1 as threat actors deploy agentic offensive frameworks (AOFs) to automate intrusions. The report finds attackers increasingly targeting unguarded non-production infrastructure—including staging, QA, UAT portals, and public pull-request preview URLs—while using stolen credentials and routine error messages to exploit business logic flaws rather than SQL injection. Cloudflare recommends locking down all dev and test endpoints with production-grade security or identity-gated edge controls.",
+              "why_it_matters": "For quality and engineering leaders, public PR previews, staging clones, and verbose test error responses are now actively targeted automated attack surfaces rather than low-risk internal tooling. Teams should immediately place non-production environments behind identity-aware access controls, remove production secrets and cloned data from QA systems, and prioritize business-logic security checks.",
+              "category": "Security & Governance",
+              "substance_score": 0.862,
+              "outlet_count": 1,
+              "primary_source": "Cloudflare Blog",
+              "is_official_vendor": true,
+              "url": "https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks",
+              "related_links": [],
+              "published_at": "2026-12-22T17:10:18Z"
+            },
+            {
+              "rank": 3,
+              "story_id": "05b32ceb748235dfb592fedcb07cbe4f",
+              "headline": "Google Launches Managed Harbor Sandbox Agent Evaluation in Public Preview on Gemini Platform",
+              "summary": "Google released managed Harbor sandbox evaluation in Public Preview within the Gemini platform's evaluation service. The capability executes open-source Harbor tasks inside gVisor sandboxes in a customer's Google Cloud project, pairing deterministic test scripts with trajectory metrics, versioned datasets, and leaderboards. Teams can package tasks, run skill ablations across dataset revisions, and inspect both environment outcomes and execution trajectories via the console or REST API.",
+              "why_it_matters": "Grading agents solely on final replies or traces fails to verify whether edits to files, databases, or services actually produced the right end state. Managed, gVisor-isolated deterministic assertions give quality and engineering leaders reproducible regression gates for comparing agent revisions and skill changes.",
+              "category": "Testing & Evals",
+              "substance_score": 0.86,
+              "outlet_count": 1,
+              "primary_source": "Google Developers Blog",
+              "is_official_vendor": true,
+              "url": "https://developers.googleblog.com/evaluating-sandbox-agents-with-harbor-on-gemini-platform",
+              "related_links": [],
+              "published_at": "2026-12-23T16:03:25Z"
+            },
+            {
+              "rank": 4,
+              "story_id": "f1addf5657ef3e7a480ced2cd7c05085",
+              "headline": "Google Releases ADK 2.0 for Java and Kotlin with Graph-Based JVM Agent Workflows",
+              "summary": "Google released Agent Development Kit (ADK) 2.0 for Java and Kotlin, introducing graph-based workflow orchestration with fluent Java and idiomatic Kotlin DSLs, strongly typed function and tool nodes, ClassifierNode routing, declarative retries, and human-in-the-loop pause/resume checkpoints. The Java release adds bidirectional Spring AI and Spring Boot integration, Gemini context caching, MCP and A2A updates, and Dev UI workflow graph visualization. ADK for Kotlin 2.0 also ships bidirectional live streaming via Runner.runLive alongside first-party Claude, OpenAI, and Spring AI adapters.",
+              "why_it_matters": "Enterprise JVM teams can now build and test typed, deterministic agent workflows directly inside existing Spring Boot applications without introducing Python-only orchestration stacks. Declarative retries, human-in-the-loop checkpoints, and multi-provider model adapters lower production reliability risk and vendor lock-in.",
+              "category": "Models & APIs",
+              "substance_score": 0.84,
+              "outlet_count": 1,
+              "primary_source": "Google Developers Blog",
+              "is_official_vendor": true,
+              "url": "https://developers.googleblog.com/announcing-adk-for-java-20-graph-based-workflows-for-production-jvm-agents",
+              "related_links": [
+                {
+                  "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
+                  "url": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm",
+                  "source_name": "Google Developers Blog"
+                }
+              ],
+              "published_at": "2026-12-23T16:03:25Z"
+            },
+            {
+              "rank": 5,
+              "story_id": "beb6a9ab2976d11b73d38a5a1d9d11c9",
+              "headline": "OpenAI Codex CLI 0.180.0 Adds Execution Controls, Long-Running MCP Progress, and Linux Sandbox Fixes",
+              "summary": "OpenAI released Codex CLI 0.180.0 with granular flags including `--effort`, `--verbosity`, and `--reasoning-summary` for `codex exec` and `codex review`, alongside local CLI controls for service tier, approval reviewer, web search, and memory reads. The release defaults eligible `workspace-write` sessions to automatic approval review while honoring managed policies, and adds live progress tracking for long-running MCP tasks in both the TUI and `codex exec`. Key stability and security updates include prompt-aware context compaction, Linux sandbox permission fixes across symlinks and bind mounts, and OpenTelemetry resource attribute documentation.",
+              "why_it_matters": "Explicit CLI controls over reasoning effort, service tiers, and approval policies make headless `codex exec` and `codex review` runs easier to govern and budget across CI pipelines and developer machines. Live progress for long-running MCP tasks and hardened Linux sandbox isolation directly improve reliability and security for autonomous coding workflows.",
+              "category": "Coding Agents & IDEs",
+              "substance_score": 0.824,
+              "outlet_count": 1,
+              "primary_source": "OpenAI Codex CLI Releases",
+              "is_official_vendor": true,
+              "url": "https://github.com/openai/codex/releases/tag/rust-v0.180.0",
+              "related_links": [],
+              "published_at": "2026-12-23T01:47:07Z"
+            },
+            {
+              "rank": 6,
+              "story_id": "7031dff11c43b324aca57f6a528574c6",
+              "headline": "JetBrains Details Self-Hosting Qwen3.6-27B for Junie Lite, Achieving 3.3× Agent Throughput",
+              "summary": "JetBrains published a production engineering report detailing how it self-hosts the open Qwen3.6-27B model on its own infrastructure to power the free Junie Lite coding agent tier for JetBrains Account holders. By combining optimized routing, caching, and speculative decoding to offset rapid input-token accumulation across multi-step agent loops, the team increased inference throughput by roughly 3.3× without sacrificing quality. The architecture reserves frontier models for complex planning and migrations while delegating routine implementation tasks to the smaller self-hosted model.",
+              "why_it_matters": "For engineering leaders managing escalating agent token costs, this report provides concrete production evidence and optimization patterns for replacing blanket frontier-model usage with tiered routing. It demonstrates that self-hosted mid-sized open models, paired with caching and speculative decoding, can viably handle high-frequency routine coding loops at scale.",
+              "category": "Coding Agents & IDEs",
+              "substance_score": 0.816,
+              "outlet_count": 1,
+              "primary_source": "JetBrains Blog",
+              "is_official_vendor": true,
+              "url": "https://blog.jetbrains.com/ai/2026/12/bridging-the-frontier-with-efficiency-self-hosting-junie-lite",
+              "related_links": [],
+              "published_at": "2026-12-21T15:01:01Z"
+            },
+            {
+              "rank": 7,
+              "story_id": "1bfeb0c07ecc3ce6d3cfee96dae4ff3e",
+              "headline": "GitHub details asynchronous learning loops that help its internal analytics agent improve between requests",
+              "summary": "GitHub published an engineering report on how it added two background learning loops to Qubot, its internal Copilot-powered data analytics agent. Rather than searching months of history at query time, a nightly automation builds a searchable library from employee-written queries while a second scheduled loop mines Qubot's session logs and repeated errors for reusable lessons. Every generated context artifact must pass actionable, generalizable, and non-obvious criteria to avoid token waste and context pollution.",
+              "why_it_matters": "For engineering leaders building internal AI agents, this provides a concrete architectural pattern for offline context engineering that improves accuracy without inflating runtime latency or token budgets. Explicitly gating learned artifacts against strict quality criteria also offers a practical guardrail against self-improving agents accumulating noisy, counterproductive memory.",
+              "category": "Engineering Practice",
+              "substance_score": 0.752,
+              "outlet_count": 1,
+              "primary_source": "GitHub Blog",
+              "is_official_vendor": true,
+              "url": "https://blog.github.com/ai-and-ml/github-copilot/qubot-season-two-how-githubs-in-house-analytics-agent-learned-to-dream",
+              "related_links": [],
+              "published_at": "2026-12-22T16:00:00Z"
+            },
+            {
+              "rank": 8,
+              "story_id": "af3ef1bf72530b01c19216ab94fb17d4",
+              "headline": "Cloudflare Launches Autonomous WAF Closed Beta to Detect Stateful Agentic Vulnerability Scanning",
+              "summary": "Cloudflare announced Autonomous WAF in closed beta, adding stateful traffic analysis to detect multi-request anomalies and agentic offensive frameworks such as ARTEX that rotate IPs and TLS fingerprints while probing endpoints. In this initial release, the system monitors zone traffic over time, alerts application owners, and recommends WAF rules without automatically blocking or challenging traffic. Automated deployment of temporary blocking rules is planned ahead of general availability, and beta access currently requires contacting a Cloudflare account team.",
+              "why_it_matters": "Agentic scanners increasingly chain individually benign requests—such as mining frontend JavaScript for API routes and switching IPs mid-session—bypassing traditional single-request WAF signatures. Engineering and security leaders should plan for stateful behavioral controls around exposed APIs, while keeping in mind that Autonomous WAF is currently a gated closed beta limited to detection and rule recommendations.",
+              "category": "Security & Governance",
+              "substance_score": 0.744,
+              "outlet_count": 1,
+              "primary_source": "Cloudflare Blog",
+              "is_official_vendor": true,
+              "url": "https://blog.cloudflare.com/autonomous-waf",
+              "related_links": [],
+              "published_at": "2026-12-22T20:50:57Z"
+            },
+            {
+              "rank": 9,
+              "story_id": "5c7e94bef73054c2cc0c3abdbaa14c0a",
+              "headline": "Google LiteRT adds TensorRT RTX, Core AI, and OpenVINO acceleration for desktop Gemma 4",
+              "summary": "Google has expanded LiteRT desktop acceleration for Gemma 4 across three vendor-native backends: NVIDIA TensorRT RTX, Apple Core AI, and OpenVINO. Desktop-grade Gemma 4 models are now available on Hugging Face and runnable locally via the Google AI Edge stack. The announcement also provides hardware benchmarks and reference demos for the Antigravity SDK, Foresight, and Eloquent.",
+              "why_it_matters": "Vendor-native acceleration across NVIDIA, Apple, and OpenVINO hardware makes local workstation inference more viable for low-latency coding assistants, offline workflows, and privacy-sensitive evaluation pipelines. Immediate Hugging Face availability and SDK demos reduce the setup friction for engineering teams benchmarking on-device models against hosted APIs.",
+              "category": "Models & APIs",
+              "substance_score": 0.792,
+              "outlet_count": 1,
+              "primary_source": "Google Developers Blog",
+              "is_official_vendor": true,
+              "url": "https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators",
+              "related_links": [],
+              "published_at": "2026-12-23T16:03:25Z"
+            },
+            {
+              "rank": 10,
+              "story_id": "f293d72f9f8d88e52beffefe7b3453d1",
+              "headline": "JetBrains Datalore 2026.5 Ships On-Premises Agentic AI Chats and Hosted Data Apps",
+              "summary": "JetBrains released Datalore 2026.5, introducing workspace-scoped agentic AI chats and hosted Data Apps for Datalore On-Premises, alongside SharePoint/OneDrive integration and reworked navigation for Cloud and On-Premises users. The agentic chats run on isolated per-chat machines that stop after 10 minutes of inactivity, enforce step- or chat-level permission elevation, support editable cross-chat memory, and proxy BYOK LLM requests through the Datalore server so API keys never reside on agent machines. Data Apps let teams host HTTP applications built with frameworks such as Streamlit, Dash, Gradio, Taipy, or Flask, deployed from Git repositories, uploaded files, AI chats, or an external agent via a Datalore skill.",
+              "why_it_matters": "For engineering and data platform leaders in regulated enterprises, Datalore's on-premises rollout offers a practical governance pattern combining ephemeral execution isolation, explicit approval prompts, and server-side BYOK key protection. Teams on Datalore Cloud do not yet have access to agentic chats or Data Apps, and on-premises administrators must configure instance-wide BYOK before enabling the agent features.",
+              "category": "Coding Agents & IDEs",
+              "substance_score": 0.724,
+              "outlet_count": 1,
+              "primary_source": "JetBrains Blog",
+              "is_official_vendor": true,
+              "url": "https://blog.jetbrains.com/datalore/2026/12/22/datalore-2026-5",
+              "related_links": [],
+              "published_at": "2026-12-22T14:06:20Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

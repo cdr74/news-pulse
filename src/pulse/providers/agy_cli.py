@@ -44,31 +44,29 @@ class AgyCliProvider:
     def model_name(self) -> str:
         return self._model_name or "agy-default"
 
-    def _build_command(self, schema_cls: type[BaseModel]) -> list[str]:
+    def _build_command(self, prompt: str, schema_cls: type[BaseModel]) -> list[str]:
         schema_json = json.dumps(schema_cls.model_json_schema(), separators=(",", ":"))
         cmd = [
             self._binary_path,
-            "-p",
             "--output-format",
             "json",
             "--json-schema",
             schema_json,
             "--disable-slash-commands",
-            "--mode",
-            "plan",
             "--print-timeout",
             f"{int(self._timeout_seconds)}s",
         ]
         if self._model_name:
             cmd.extend(["--model", self._model_name])
+        cmd.append(f"--print={prompt}")
         return cmd
 
     async def _invoke[TModel: BaseModel](self, prompt: str, schema_cls: type[TModel]) -> TModel:
-        cmd = self._build_command(schema_cls)
+        cmd = self._build_command(prompt, schema_cls)
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
-                stdin=asyncio.subprocess.PIPE,
+                stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=tempfile.gettempdir(),
@@ -83,7 +81,7 @@ class AgyCliProvider:
 
         try:
             stdout_bytes, stderr_bytes = await asyncio.wait_for(
-                proc.communicate(prompt.encode("utf-8")),
+                proc.communicate(),
                 timeout=self._timeout_seconds + 15.0,
             )
         except TimeoutError as exc:

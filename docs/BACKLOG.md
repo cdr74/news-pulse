@@ -48,7 +48,7 @@
 - [x] **M3-T1: 3-Layer Deduplication, 4-Week Memory & Editorial Ranking Specification (ADR-0003)**
   - Authored [ADR-0003](adr/0003-event-deduplication-llm-providers-and-editorial-ranker.md) defining Layer 1 deterministic clustering, Layer 2 4-week novelty memory & `event_status` classification, Layer 3 Editor-in-Chief curation pass, LLM provider contracts, SQLite migration v2, and soft diversity dampening.
 - [x] **M3-T2: Pluggable LLM Providers (`AgyCliProvider`, `GeminiProvider`, `OpenAICompatProvider`, `MockProvider`) (ADR-0003)**
-  - Implemented `src/pulse/providers/` (`base.py`, `agy_cli.py`, `mock.py`, `gemini.py`, `openai_compat.py`, `factory.py`) with `cwd=tempfile.gettempdir()`, `--disable-slash-commands`, `--mode plan`, `stdin` prompt delivery, and deterministic mock responses.
+  - Implemented `src/pulse/providers/` (`base.py`, `agy_cli.py`, `mock.py`, `gemini.py`, `openai_compat.py`, `factory.py`) with `cwd=tempfile.gettempdir()`, `--disable-slash-commands`, `--print=<prompt>`, and deterministic mock responses.
 - [x] **M3-T3: Stage 2 7-Day Event Deduplicator & SQLite Migration v2 (ADR-0003)**
   - Implemented `src/pulse/pipeline/deduplicator.py` collapsing overlapping coverage into `StoryCluster` entities, electing official vendor URLs, and suppressing prior published URLs, plus SQLite v2 migration (`event_status`, `related_prior_week`, `list_recent_briefings`).
 - [x] **M3-T4: Stage 3 Editorial Substance Ranker & Editor-in-Chief Pass (ADR-0003)**

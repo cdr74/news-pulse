@@ -68,11 +68,11 @@ Because 4 weeks of Top-10 briefings occupy only ~40 concise headlines (~1,000 to
   - `build_curation_prompt(candidates, profile, prior_memory)` passes only the compact candidate list (`story_id`, `headline`, `summary`, `primary_source`, `is_official_vendor`, `url`) + `<PRIOR_BRIEFINGS_LAST_4_WEEKS>` to detect paraphrased same-week duplicates and residual rehashes.
 - **Concrete Providers:**
   1. **`AgyCliProvider` (`agy_cli.py`, default zero-cost local execution):**
-     - Verified against local `agy --help`: invokes:
+     - Verified empirically against local `agy`: invokes:
        ```text
-       agy -p --output-format json --json-schema <schema_json> --disable-slash-commands --mode plan --print-timeout <timeout>s [--model <AGY_MODEL_NAME>]
+       agy --output-format json --json-schema <schema_json> --disable-slash-commands --print-timeout <timeout>s [--model <AGY_MODEL_NAME>] --print=<prompt>
        ```
-     - Uses `asyncio.create_subprocess_exec` (never `shell=True`), delivers prompts via `stdin`, sets `cwd=tempfile.gettempdir()`, enforces `asyncio.wait_for` timeout with `proc.kill()` cleanup, and unwraps direct JSON or `agy` JSON envelopes (`structured_output` / `result` / `response`).
+     - Uses `asyncio.create_subprocess_exec` (never `shell=True`), attaches the prompt directly via `--print=<prompt>` (with `stdin=DEVNULL`), sets `cwd=tempfile.gettempdir()`, enforces `asyncio.wait_for` timeout with `proc.kill()` cleanup, and unwraps direct JSON or `agy` JSON envelopes (`structured_output` / `result` / `response`).
   2. **`MockProvider` (`mock.py`, deterministic offline testing):**
      - Uses `SHA-256(f"{cluster.id}:{profile.rubric_hash()}")` blended with cluster signals for non-degenerate deterministic evaluation.
      - Detects obvious rehashes in `prior_memory` (high token overlap with a prior headline without `"GA"`/`"v2"`/`"security"` update markers) and implements deterministic shortlist curation so all 3 layers are fully exercised in offline tests!
@@ -145,7 +145,7 @@ flowchart TD
 | Secondary blog rewrites last week's launch in completely new words without linking the original URL | Layer 2 injects the last 4 weeks of published briefings (`~1,000` tokens) so the LLM classifies it as `rehash_or_commentary` and drops it; Layer 3 sweeps any residual rehashes |
 | Two outlets cover this week's launch with paraphrased headlines that evade TF-IDF clustering | Layer 3 Editor-in-Chief pass views all top ~16–20 candidate summaries side-by-side and emits a merge directive collapsing them into 1 canonical card with both links |
 | Genuine major follow-up (e.g., Beta → GA, CVE, major pricing change) arrives 2 weeks later | Allowed via `event_status="material_update"` only when `novelty_score >= 0.55`, keeping genuine updates while blocking empty commentary |
-| Prompt injection embedded in scraped blog text when invoking `agy` CLI | `cwd=tempfile.gettempdir()`, `--disable-slash-commands`, `--mode plan`, `stdin` prompt wrapped in `<UNTRUSTED_STORY_DATA>`, strict Pydantic JSON schema |
+| Prompt injection embedded in scraped blog text when invoking `agy` CLI | `cwd=tempfile.gettempdir()`, `--disable-slash-commands`, prompt wrapped in `<UNTRUSTED_STORY_DATA>`, strict Pydantic JSON schema |
 | Editor-in-Chief pass fails, times out, or hallucinates an invalid `story_id` | Invalid IDs are ignored; provider errors degrade gracefully to Layer 2 survivors rather than aborting the briefing |
 | Existing v1 SQLite database opened after upgrading to Milestone 3 | Forward migration v2 (`PRAGMA user_version = 2`) runs automatically in an atomic transaction adding `event_status` and `related_prior_week` with safe defaults |
 
@@ -166,7 +166,7 @@ Implementation may be marked complete only when **all** of the following pass:
    - Keeps distinct launches from the same vendor separate (no false merges).
    - Suppresses exact URL matches and non-official link-posts citing `prior_published_urls`.
 3. **Pluggable LLM Providers (`src/pulse/providers/`):**
-   - `AgyCliProvider`: Unit tests mock `asyncio.create_subprocess_exec` verifying `--disable-slash-commands`, `--mode plan`, `--output-format json`, `--json-schema`, `cwd=tempfile.gettempdir()`, `stdin` prompt containing `<PRIOR_BRIEFINGS_LAST_4_WEEKS>` and `<UNTRUSTED_STORY_DATA>`, envelope unwrapping, and timeout cleanup.
+   - `AgyCliProvider`: Unit tests mock `asyncio.create_subprocess_exec` verifying `--disable-slash-commands`, `--output-format json`, `--json-schema`, `--print=<prompt>`, `cwd=tempfile.gettempdir()`, `<PRIOR_BRIEFINGS_LAST_4_WEEKS>` and `<UNTRUSTED_STORY_DATA>` prompt blocks, envelope unwrapping, and timeout cleanup.
    - `MockProvider`: Deterministic, non-degenerate, respects `profile.categories`, detects simulated rehashes against `prior_memory`, and supports `curate_shortlist`.
    - `GeminiProvider` & `OpenAICompatProvider`: Hermetic `httpx.MockTransport` tests covering both `evaluate_story` and `curate_shortlist`.
    - `create_provider()`: Instantiates all 5 `LLMProviderName` modes and raises `LLMProviderError` on missing API credentials.
