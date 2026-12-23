@@ -60,13 +60,13 @@
 **Goal:** Deliver a zero-friction weekly operator workflow (`pulse sync`, `pulse digest`, `pulse ui`) and a clean, scannable web reader.
 
 ### Stories & Tasks
-- [ ] **M4-T1: Reader UI & Export Specification (ADR-0004)**
-  - Author ADR-0004 specifying `pulse.json` schema, reader UX (week selector, profile switcher, Top-N cards, category pills, collapsible corroborating links, mobile responsiveness), and CLI ergonomics.
-- [ ] **M4-T2: CLI Commands (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`)**
-  - Implement `src/pulse/presentation/cli.py`, `exporter.py`, and `markdown.py`.
-- [ ] **M4-T3: Static Briefing Reader Web App (`web/`)**
-  - Build Vite + React + Tailwind reader SPA consuming `web/public/pulse.json`.
-  - *Acceptance Criteria:* `cd web && npm run build` passes with zero TypeScript errors; responsive across desktop and mobile viewports.
+- [x] **M4-T1: Reader UI & Export Specification (ADR-0004)**
+  - Authored [ADR-0004](adr/0004-cli-exports-and-static-briefing-reader-ui.md) specifying `pulse.json` schema (`schema_version: "1.0"`), Editorial Briefing Reader UX (warm paper light/dark toggle, profile & week selectors, category chips, keyword filter, Top-N cards with `Why it matters` & collapsible related links), and CLI ergonomics.
+- [x] **M4-T2: CLI Commands (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`) (ADR-0004)**
+  - Implemented `src/pulse/pipeline/runner.py`, `src/pulse/presentation/cli.py`, `exporter.py`, and `markdown.py` with full offline integration tests.
+- [x] **M4-T3: Static Briefing Reader Web App (`web/`) (ADR-0004)**
+  - Built Vite 6 + React 18 + TypeScript 5.7 + Tailwind CSS 3.4 reader SPA (`base: "./"`) consuming `./pulse.json`, with tracked empty-archive stub in `web/public/pulse.json`.
+  - *Acceptance Criteria:* `cd web && npm ci && npm run build` passes with zero TypeScript errors; responsive across desktop and mobile viewports.
 
 ---
 

@@ -13,9 +13,9 @@ src/pulse/
 ├── core/            # Pure Pydantic v2 models (`models.py`), URL canonicalizer (`urls.py`), `PulseSettings` (`config.py`), YAML loader (`profiles.py`)
 ├── db/              # Stdlib `sqlite3` persistence layer (`schema.py` v2 `PRAGMA user_version` migrations, `repository.py`)
 ├── ingestion/       # Async collectors (`base.py`, `rss.py`, `github_releases.py`, `community.py`) + fault-isolated `orchestrator.py`
-├── pipeline/        # 3-stage editorial pipeline (`sieve.py`, `deduplicator.py`, `ranker.py`)
+├── pipeline/        # 3-stage editorial pipeline (`sieve.py`, `deduplicator.py`, `ranker.py`) + end-to-end `runner.py`
 ├── providers/       # Pluggable LLMProvider adapters (`base.py`, `agy_cli.py`, `mock.py`, `gemini.py`, `openai_compat.py`, `factory.py`)
-└── presentation/    # Click + Rich CLI (`pulse`), JSON exporter (`pulse.json`), Markdown weekly digest generator
+└── presentation/    # Click + Rich CLI (`cli.py`), atomic JSON exporter (`exporter.py`), Jinja2 Markdown digest renderer (`markdown.py`)
 ```
 
 ### Boundary Invariants
@@ -69,34 +69,45 @@ Managed via Python standard-library `sqlite3` (WAL mode, foreign keys enforced) 
 
 ---
 
-## 6. Static Presentation Contract (`web/public/pulse.json`)
+## 6. Static Presentation Contract (`web/public/pulse.json` — Locked in ADR-0004)
 
 ```json
 {
+  "schema_version": "1.0",
   "generated_at": "2026-12-23T15:00:00Z",
   "profiles": [
     {
       "id": "ai-sdlc",
       "name": "AI SDLC Product Pulse",
       "description": "Weekly product launches and practical engineering news across AI-assisted software delivery.",
+      "categories": ["Coding Agents & IDEs", "Models & APIs"],
       "weeks": [
         {
           "iso_week": "2026-W52",
-          "date_range": "2026-12-21 – 2026-12-27",
+          "date_range": "2026-12-16 – 2026-12-23",
+          "generated_at": "2026-12-23T15:00:00Z",
           "total_scanned": 184,
-          "total_stories": 62,
+          "total_passed_sieve": 78,
+          "total_stories": 42,
           "entries": [
             {
               "rank": 1,
+              "story_id": "abc123def456...",
               "headline": "Example: Canonical Story Headline",
-              "summary": "2-3 sentence summary of what shipped and why it matters day-to-day.",
-              "category": "Coding Agents",
+              "summary": "2-3 sentence summary of what shipped.",
+              "why_it_matters": "Practical day-to-day impact for engineering teams.",
+              "category": "Coding Agents & IDEs",
               "substance_score": 0.91,
               "outlet_count": 4,
               "primary_source": "Vendor Blog",
+              "is_official_vendor": true,
               "url": "https://example.com/announcement",
               "related_links": [
-                { "title": "HN Discussion", "url": "https://news.ycombinator.com/item?id=12345" }
+                {
+                  "title": "HN Discussion",
+                  "url": "https://news.ycombinator.com/item?id=12345",
+                  "source_name": "HackerNews"
+                }
               ],
               "published_at": "2026-12-22T14:00:00Z"
             }

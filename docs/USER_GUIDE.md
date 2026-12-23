@@ -1,14 +1,15 @@
 # News Pulse: User Guide & Operator Manual
 
-## ⚡ Quick Reference Cheatsheet *(Target CLI — Implemented in Milestones 1–4)*
+## ⚡ Quick Reference Cheatsheet
 
 | Workflow Intent | Command | Description |
 | :--- | :--- | :--- |
 | **1. Install & Verify** | `uv sync --all-extras --dev && uv run pytest -v` | Installs Python dependencies and runs the offline test suite. |
-| **2. Weekly Sync (AI SDLC)** | `uv run pulse sync --profile ai-sdlc` | Fetches last 7 days of feeds, deduplicates stories, ranks Top N via `agy`, and exports `pulse.json` + Markdown digest. |
-| **3. Offline Smoke Test** | `uv run pulse sync --profile ai-sdlc --mock` | Runs the full pipeline deterministically with zero LLM calls. |
-| **4. Open Briefing Reader** | `uv run pulse ui` | Launches the local static reader dashboard on `http://localhost:5173`. |
-| **5. List Topic Profiles** | `uv run pulse profiles` | Lists and validates all available `profiles/*.yaml` configurations. |
+| **2. Weekly Sync (AI SDLC)** | `uv run pulse sync --profile ai-sdlc` | Fetches last 7 days of feeds, runs 3-stage pipeline via `agy`, updates SQLite, and exports `web/public/pulse.json` + `reports/ai-sdlc-YYYY-WXX.md`. |
+| **3. Offline Smoke Test** | `uv run pulse sync --profile ai-sdlc --mock` | Runs the full pipeline deterministically with zero LLM calls (`--force-reval`, `--no-export`, `--no-curation`, `--week YYYY-WXX` also supported). |
+| **4. Regenerate Exports** | `uv run pulse export && uv run pulse digest --profile ai-sdlc` | Rebuilds `web/public/pulse.json` and the latest Markdown digest offline from SQLite. |
+| **5. Open Briefing Reader** | `cd web && npm ci && cd .. && uv run pulse ui` | Launches the Editorial Briefing Reader SPA on `http://127.0.0.1:5173`. |
+| **6. List Topic Profiles** | `uv run pulse profiles` | Lists and validates all available `profiles/*.yaml` configurations. |
 
 ---
 
@@ -78,6 +79,5 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy src tests
 uv run pytest -v
+cd web && npm ci && npm run build
 ```
-
-*(Once `web/` is added in Milestone 4, also run `cd web && npm run build`.)*

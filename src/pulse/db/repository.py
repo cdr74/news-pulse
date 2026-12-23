@@ -555,6 +555,15 @@ class PulseRepository:
         )
         return self._row_to_weekly_briefing(row) if row is not None else None
 
+    def list_briefing_profile_ids(self) -> list[str]:
+        """Return sorted distinct profile IDs that have at least one stored weekly briefing."""
+        rows = (
+            self._require_conn()
+            .execute("SELECT DISTINCT profile_id FROM weekly_briefings ORDER BY profile_id ASC")
+            .fetchall()
+        )
+        return [str(row["profile_id"]) for row in rows]
+
     def list_weekly_briefings(self, profile_id: str) -> list[WeeklyBriefing]:
         """List all published WeeklyBriefings for a profile, newest ISO week first."""
         rows = (

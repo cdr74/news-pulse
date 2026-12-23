@@ -59,7 +59,7 @@ flowchart TD
 
 ### Prerequisites
 - **Python 3.12+** managed via [`uv`](https://astral.sh/uv)
-- **Node.js 20+** (for the static briefing reader UI in `web/`, once scaffolded in Milestone 4)
+- **Node.js 20+** (for the static Editorial Briefing Reader UI in `web/`)
 - Local **`agy` CLI** (default zero-cost LLM provider) or `GEMINI_API_KEY` / Ollama / `mock`
 
 ### Setup & Verification
@@ -69,7 +69,13 @@ cd news-pulse
 uv sync --all-extras --dev
 cp .env.example .env
 
-# Verify tooling & tests
+# Run weekly briefing sync & launch the Briefing Reader UI
+uv run pulse profiles
+uv run pulse sync --profile ai-sdlc
+cd web && npm ci && npm run build && cd ..
+uv run pulse ui
+
+# Verify tooling & offline test suite
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src tests
@@ -86,6 +92,7 @@ uv run pytest -v
 | **[Core Schemas, Profiles & SQLite ADR (ADR-0001)](docs/adr/0001-core-schemas-profiles-and-sqlite-persistence.md)** | Pydantic v2 domain contracts, URL canonicalization, profile validation, and `sqlite3` persistence with `PRAGMA user_version` migrations. |
 | **[Ingestion & Anti-Fluff Sieve ADR (ADR-0002)](docs/adr/0002-multi-channel-ingestion-and-anti-fluff-sieve.md)** | Stdlib XML RSS/Atom, GitHub Releases REST, HN Algolia multi-query collectors, fault-isolated orchestration, and Stage 1 deterministic sieve. |
 | **[3-Layer Deduplication, Providers & Ranker ADR (ADR-0003)](docs/adr/0003-event-deduplication-llm-providers-and-editorial-ranker.md)** | Layer 1 hybrid deduplication, 4-week novelty memory, hardened `agy` CLI & API providers, Editor-in-Chief curation pass, and soft diversity ranking. |
+| **[CLI, Exports & Briefing Reader UI ADR (ADR-0004)](docs/adr/0004-cli-exports-and-static-briefing-reader-ui.md)** | End-to-end `pulse` CLI, atomic `pulse.json` archive export, Jinja2 Markdown digests, and Editorial Briefing Reader SPA (`web/`). |
 | **[System Design & Contracts](docs/design/architecture.md)** | Component boundaries, Pydantic v2 data schemas, SQLite tables, and `pulse.json` contract. |
 | **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
 | **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
@@ -98,8 +105,8 @@ uv run pytest -v
 
 - [x] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(ADR-0001 Complete)*
 - [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete)*
-- [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete — 46 unit tests passing)*
-- [ ] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse ui`), Markdown Reports & Static Reader Web UI
+- [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete)*
+- [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete — 50 tests passing + `web/` build verified)*
 - [ ] **Milestone 5:** GitHub Pages Deployment, Multi-Profile Switching & Automated Releases
 
 ---

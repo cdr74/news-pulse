@@ -9,6 +9,7 @@ from pulse.pipeline.ranker import (
     RankingResult,
     compute_composite_score,
 )
+from pulse.pipeline.runner import PulsePipelineRunner, SyncRunSummary
 from pulse.pipeline.sieve import SOFT_FLUFF_DROP_THRESHOLD, AntiFluffSieve
 
 __all__ = [
@@ -18,8 +19,10 @@ __all__ = [
     "EventDeduplicator",
     "MIN_CONCRETENESS_SCORE",
     "MIN_MATERIAL_UPDATE_NOVELTY",
+    "PulsePipelineRunner",
     "RankingResult",
     "SOFT_FLUFF_DROP_THRESHOLD",
+    "SyncRunSummary",
     "compute_composite_score",
     "extract_outbound_urls",
 ]
