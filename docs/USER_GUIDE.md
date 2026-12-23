@@ -26,13 +26,19 @@ cp .env.example .env
 | Variable | Description | Default |
 | :--- | :--- | :--- |
 | `PULSE_DB_PATH` | Path to local SQLite database file | `data/pulse.db` |
+| `PULSE_PROFILES_DIR` | Directory containing declarative `*.yaml` Topic Profiles | `profiles` |
+| `PULSE_REPORTS_DIR` | Output directory for weekly Markdown digests | `reports` |
+| `PULSE_EXPORT_PATH` | Output path for static reader JSON bundle | `web/public/pulse.json` |
 | `PULSE_DEFAULT_PROFILE` | Default Topic Profile ID | `ai-sdlc` |
 | `PULSE_LLM_PROVIDER` | Active LLM adapter (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`) | `agy` |
-| `PULSE_LLM_MAX_CONCURRENCY` | Max concurrent LLM requests during batch ranking | `4` |
+| `PULSE_LLM_MAX_CONCURRENCY` | Max concurrent LLM requests during batch ranking (`1..32`) | `4` |
 | `AGY_BINARY_PATH` | Path to local Antigravity CLI binary | `agy` |
 | `AGY_MODEL_NAME` | Optional model override for `agy` (e.g. `gemini-4-hydrogen-low`) | *(default)* |
-| `GEMINI_API_KEY` | Optional API key when using `PULSE_LLM_PROVIDER=gemini` | *(unset)* |
-| `GITHUB_TOKEN` | Optional GitHub token for release-feed rate limits | *(unset)* |
+| `GEMINI_API_KEY` | Optional API key when using `PULSE_LLM_PROVIDER=gemini` (`SecretStr`) | *(unset)* |
+| `OPENAI_API_KEY` | Optional API key for OpenAI-compatible providers (`SecretStr`) | *(unset)* |
+| `OPENAI_BASE_URL` | Optional base URL for OpenAI-compatible or Ollama endpoints | *(unset)* |
+| `OPENAI_MODEL_NAME` | Optional model name for OpenAI-compatible or Ollama providers | *(unset)* |
+| `GITHUB_TOKEN` | Optional GitHub token for release-feed rate limits (`SecretStr`) | *(unset)* |
 
 ---
 

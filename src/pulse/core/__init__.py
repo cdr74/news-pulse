@@ -1,1 +1,65 @@
-"""Pure Pydantic v2 domain models, settings, and Topic Profile schemas."""
+"""Pure core domain models, URL utilities, configuration, and Topic Profile loader."""
+
+from pulse.core.config import PulseSettings
+from pulse.core.models import (
+    BriefingEntry,
+    EditorialEvaluation,
+    EditorialRubric,
+    EngagementMetrics,
+    FluffRules,
+    LLMProviderName,
+    RawNewsItem,
+    RelatedLink,
+    RelevanceRules,
+    SieveResult,
+    SourceChannel,
+    SourceConfig,
+    StoryCluster,
+    SyncStatus,
+    SyncWatermark,
+    TopicProfile,
+    WeeklyBriefing,
+    format_utc_iso,
+    iso_week_from_datetime,
+    parse_utc_iso,
+    validate_iso_week,
+)
+from pulse.core.profiles import (
+    ProfileLoadError,
+    discover_profiles,
+    load_profile,
+    load_profile_file,
+)
+from pulse.core.urls import canonicalize_url, compute_cluster_id, compute_item_id
+
+__all__ = [
+    "BriefingEntry",
+    "EditorialEvaluation",
+    "EditorialRubric",
+    "EngagementMetrics",
+    "FluffRules",
+    "LLMProviderName",
+    "ProfileLoadError",
+    "PulseSettings",
+    "RawNewsItem",
+    "RelatedLink",
+    "RelevanceRules",
+    "SieveResult",
+    "SourceChannel",
+    "SourceConfig",
+    "StoryCluster",
+    "SyncStatus",
+    "SyncWatermark",
+    "TopicProfile",
+    "WeeklyBriefing",
+    "canonicalize_url",
+    "compute_cluster_id",
+    "compute_item_id",
+    "discover_profiles",
+    "format_utc_iso",
+    "iso_week_from_datetime",
+    "load_profile",
+    "load_profile_file",
+    "parse_utc_iso",
+    "validate_iso_week",
+]

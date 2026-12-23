@@ -10,8 +10,8 @@
 
 ```text
 src/pulse/
-├── core/            # Pure Pydantic v2 models, TopicProfile schema, config, watermarks (zero DB/network imports)
-├── db/              # Lightweight SQLite persistence layer & repository (data/pulse.db)
+├── core/            # Pure Pydantic v2 models (`models.py`), URL canonicalizer (`urls.py`), `PulseSettings` (`config.py`), YAML loader (`profiles.py`)
+├── db/              # Stdlib `sqlite3` persistence layer (`schema.py` with `PRAGMA user_version` migrations, `repository.py`)
 ├── ingestion/       # Async collectors (RSS/Atom, GitHub Releases/Changelogs, HN Algolia) + BaseIngestor protocol
 ├── pipeline/        # 3-stage editorial pipeline (AntiFluffSieve, EventDeduplicator, EditorialRanker)
 ├── providers/       # Pluggable LLMProvider adapters (AgyCliProvider, GeminiProvider, OpenAICompatProvider, MockProvider)
@@ -25,16 +25,17 @@ src/pulse/
 
 ---
 
-## 3. Core Domain Schemas (Pydantic v2 Contracts)
+## 3. Core Domain Schemas (Pydantic v2 Contracts — Locked in ADR-0001)
 
 | Schema | Role | Key Fields |
 | :--- | :--- | :--- |
-| `TopicProfile` | Declarative subject configuration loaded from `profiles/*.yaml` | `id`, `name`, `description`, `top_n` (default `10`), `lookback_days` (default `7`), `categories`, `sources`, `relevance_rules`, `fluff_rules`, `editorial_rubric` |
-| `RawNewsItem` | Normalized item emitted by an ingestor | `id`, `profile_id`, `source_id`, `source_type`, `is_official_vendor`, `url`, `title`, `content_excerpt`, `published_at`, `engagement` (`points`, `comments`) |
-| `SieveResult` | Output of Stage 1 deterministic anti-fluff filter | `item_id`, `passed`, `fluff_score` (`0..1`), `relevance_score` (`0..1`), `reasons` |
-| `StoryCluster` | Deduplicated real-world event within a 7-day window | `id`, `profile_id`, `iso_week`, `canonical_url`, `canonical_title`, `primary_source_name`, `member_items`, `outlet_count`, `community_points` |
-| `EditorialEvaluation` | Structured LLM assessment of a `StoryCluster` | `story_id`, `headline`, `summary` (2–3 sentences), `why_it_matters`, `category`, `concreteness_score`, `impact_score`, `novelty_score`, `composite_score`, `is_fluff` |
-| `WeeklyBriefing` | Published Top-N weekly digest for a profile | `profile_id`, `profile_name`, `iso_week`, `generated_at`, `total_ingested`, `total_clusters`, `entries: list[BriefingEntry]` |
+| `TopicProfile` | Declarative subject configuration loaded from `profiles/<id>.yaml` (`extra="forbid"`) | `version`, `id`, `name`, `description`, `top_n` (`10`), `lookback_days` (`7`), `categories`, `sources`, `relevance_rules`, `fluff_rules`, `editorial_rubric`, `rubric_hash()` |
+| `RawNewsItem` | Normalized item emitted by an ingestor | `id` (128-bit SHA-256 of `(profile_id, canonical_url)`), `profile_id`, `source_id`, `source_name`, `source_channel`, `is_official_vendor`, `authority_weight`, `canonical_url`, `raw_url`, `title`, `content_excerpt`, `published_at`, `fetched_at`, `engagement` |
+| `SieveResult` | Output of Stage 1 deterministic anti-fluff filter | `item_id`, `passed`, `relevance_score` (`0..1`), `fluff_score` (`0..1`), `reasons` |
+| `StoryCluster` | Deduplicated real-world event scoped to `(profile_id, iso_week)` | `id`, `profile_id`, `iso_week`, `canonical_url`, `canonical_title`, `primary_source_id`, `primary_source_name`, `is_official_vendor`, `published_at`, `member_item_ids`, `related_links`, `outlet_count`, `community_points`, `community_comments`, `combined_excerpt` |
+| `EditorialEvaluation` | Structured LLM assessment cached by `(story_id, rubric_hash)` | `story_id`, `rubric_hash`, `provider_name`, `model_name`, `headline`, `summary`, `why_it_matters`, `category`, `concreteness_score`, `impact_score`, `novelty_score`, `composite_score`, `is_fluff`, `evaluated_at` |
+| `WeeklyBriefing` | Published Top-N weekly digest upserted per `(profile_id, iso_week)` | `profile_id`, `profile_name`, `iso_week`, `window_start`, `window_end`, `generated_at`, `total_ingested`, `total_passed_sieve`, `total_clusters`, `entries: list[BriefingEntry]` |
+| `SyncWatermark` | Per-`(profile_id, source_id)` ingestion watermark & status | `profile_id`, `source_id`, `last_synced_at`, `last_item_published_at`, `items_fetched`, `last_status`, `last_error` |
 
 ---
 
@@ -49,13 +50,16 @@ For each deduplicated `StoryCluster`:
 
 ---
 
-## 5. SQLite Persistence Schema (`data/pulse.db`)
+## 5. SQLite Persistence Schema (`data/pulse.db` — Locked in ADR-0001)
 
-- `raw_items`: Deduplicated by `(profile_id, url)` with fetch timestamp, source metadata, and Stage 1 pass/drop status.
-- `story_clusters`: Rolling weekly clusters linking canonical URLs and member `raw_items`.
-- `editorial_evaluations`: Persisted LLM scores, summaries, and category assignments per `story_id` (enabling idempotent re-ranking without redundant LLM calls).
-- `weekly_briefings`: Published immutable/updatable snapshots keyed by `(profile_id, iso_week)`.
-- `sync_watermarks`: Per-`(profile_id, source_id)` last-synced timestamps.
+Managed via Python standard-library `sqlite3` (WAL mode, foreign keys enforced) and forward-only `PRAGMA user_version` migrations (`SCHEMA_VERSION = 1`):
+
+- `raw_items`: Deduplicated by `UNIQUE(profile_id, canonical_url)` with UTC timestamps, engagement counters, and preserved Stage 1 sieve columns.
+- `story_clusters`: Rolling weekly clusters keyed by deterministic `(profile_id, iso_week, canonical_url)` IDs with member item IDs and corroborating links.
+- `editorial_evaluations`: Persisted LLM scores, summaries, and category assignments keyed by `(story_id, rubric_hash)` (FK cascade from `story_clusters`) so mid-week re-syncs hit cache while rubric edits invalidate cleanly.
+- `weekly_briefings`: Upsertable weekly Top-N snapshots keyed by `(profile_id, iso_week)`.
+- `published_story_urls`: Normalized index of canonical + corroborating URLs per `(profile_id, iso_week)` (FK cascade from `weekly_briefings`) supporting `iso_week < target_iso_week` cross-week suppression.
+- `sync_watermarks`: Per-`(profile_id, source_id)` last-synced timestamps, fetched counts, and health status.
 
 ---
 

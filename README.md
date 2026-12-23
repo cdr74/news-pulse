@@ -83,6 +83,7 @@ uv run pytest -v
 | Document | Purpose |
 | :--- | :--- |
 | **[System Architecture ADR (ADR-0000)](docs/adr/0000-overall-system-architecture.md)** | Macro topology, SQLite vs. Postgres rationale, failure modes, and scalability limits. |
+| **[Core Schemas, Profiles & SQLite ADR (ADR-0001)](docs/adr/0001-core-schemas-profiles-and-sqlite-persistence.md)** | Pydantic v2 domain contracts, URL canonicalization, profile validation, and `sqlite3` persistence with `PRAGMA user_version` migrations. |
 | **[System Design & Contracts](docs/design/architecture.md)** | Component boundaries, Pydantic v2 data schemas, SQLite tables, and `pulse.json` contract. |
 | **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
 | **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
@@ -93,7 +94,7 @@ uv run pytest -v
 
 ## 🗺️ Roadmap Milestones
 
-- [ ] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(M1-T1 Scaffolding Complete)*
+- [x] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(26 unit tests passing)*
 - [ ] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, Changelogs, HN Algolia) & Stage 1 Anti-Fluff Sieve
 - [ ] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `mock`), 7-Day Event Deduplication & Editorial Ranker
 - [ ] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse ui`), Markdown Reports & Static Reader Web UI

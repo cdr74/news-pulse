@@ -16,12 +16,12 @@
   - Establish `README.md`, `AGENTS.md` (with `GEMINI.md`/`CLAUDE.md` symlinks), `docs/adr/0000-overall-system-architecture.md`, `docs/design/architecture.md`, `docs/BACKLOG.md`, `docs/USER_GUIDE.md`, `profiles/ai-sdlc.yaml`.
   - Configure `pyproject.toml`, `uv.lock`, `ruff`, `mypy --strict`, `pytest`, `.github/workflows/` (`ci.yml`, `release.yml`, `pages.yml`), and Release Please configs.
   - *Acceptance Criteria:* `uv sync`, `ruff check`, `ruff format --check`, `mypy src tests`, and `pytest` pass cleanly; linked and pushed to `https://github.com/cdr74/news-pulse`.
-- [ ] **M1-T2: Core Schemas, Configuration & Topic Profile Loader (ADR-0001)**
-  - Author ADR-0001 locking Pydantic v2 domain contracts (`TopicProfile`, `RawNewsItem`, `StoryCluster`, `EditorialEvaluation`, `WeeklyBriefing`) and SQLite schema.
-  - Implement `src/pulse/core/models.py`, `src/pulse/core/config.py`, and `src/pulse/core/profiles.py`.
-  - *Acceptance Criteria:* 100% unit test coverage validating `profiles/ai-sdlc.yaml` and rejecting malformed profiles cleanly.
-- [ ] **M1-T3: SQLite Persistence Layer & Watermark Store**
-  - Implement `src/pulse/db/repository.py` with idempotent upserts for `raw_items`, `story_clusters`, `editorial_evaluations`, `weekly_briefings`, and per-source watermarks.
+- [x] **M1-T2: Core Schemas, Configuration & Topic Profile Loader (ADR-0001)**
+  - Authored [ADR-0001](adr/0001-core-schemas-profiles-and-sqlite-persistence.md) locking Pydantic v2 domain contracts (`TopicProfile`, `RawNewsItem`, `StoryCluster`, `EditorialEvaluation`, `WeeklyBriefing`, `SyncWatermark`), URL canonicalization, and SQLite schema.
+  - Implemented `src/pulse/core/models.py`, `src/pulse/core/urls.py`, `src/pulse/core/config.py`, and `src/pulse/core/profiles.py`.
+  - *Acceptance Criteria:* Unit tests validate `profiles/ai-sdlc.yaml`, enforce zero cross-layer imports in `src/pulse/core/`, and reject malformed profiles, bad regexes, naive datetimes, and invalid ISO weeks cleanly.
+- [x] **M1-T3: SQLite Persistence Layer & Watermark Store (ADR-0001)**
+  - Implemented `src/pulse/db/schema.py` (`PRAGMA user_version` forward-only migrations) and `src/pulse/db/repository.py` with idempotent upserts for `raw_items`, `story_clusters`, `editorial_evaluations` (`(story_id, rubric_hash)` cache), `weekly_briefings`, `published_story_urls`, and `sync_watermarks`.
   - *Acceptance Criteria:* Hermetic unit tests using temporary SQLite files pass offline with `mypy --strict`.
 
 ---
