@@ -78,3 +78,14 @@
   - Verified `.github/workflows/ci.yml`, `.github/workflows/pages.yml` (live at `https://cdr74.github.io/news-pulse/`), and `.github/workflows/release.yml` (Release Please PR #1 for `0.2.0`) all pass cleanly.
 - [x] **M5-T2: Second Topic Profile Validation**
   - Authored `profiles/appsec-pulse.yaml` (Cybersecurity & AppSec Pulse with 10 verified RSS, GitHub Releases, and HN sources) and offline multi-profile portability tests (`tests/integration/test_multi_profile_portability.py`) proving 100% subject-agnosticism across backend, `pulse.json` export, Markdown digests, and reader UI.
+
+---
+
+## Milestone 6: Dynamic Lookback & Curated Source Expansion
+**Goal:** Adapt sync windows dynamically to actual run cadence and strengthen source coverage across Topic Profiles.
+
+### Stories & Tasks
+- [ ] **M6-T1: Dynamic Lookback Timeframe Based on Last Run**
+  - Replace the fixed 7-day default lookback window with a dynamic timeframe anchored to the previous run (with appropriate first-run fallback and ADR specification).
+- [ ] **M6-T2: Deep Source Research & Profile Feed Curation**
+  - Conduct a dedicated survey to identify and validate a stronger, higher-signal set of primary sources across `profiles/ai-sdlc.yaml` (and `profiles/appsec-pulse.yaml`) beyond the initial starter list.
