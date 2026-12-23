@@ -1,1 +1,8 @@
-"""Three-stage editorial pipeline: Anti-Fluff Sieve, 7-Day Event Deduplicator, and Substance Ranker."""
+"""3-stage editorial pipeline components."""
+
+from pulse.pipeline.sieve import SOFT_FLUFF_DROP_THRESHOLD, AntiFluffSieve
+
+__all__ = [
+    "SOFT_FLUFF_DROP_THRESHOLD",
+    "AntiFluffSieve",
+]

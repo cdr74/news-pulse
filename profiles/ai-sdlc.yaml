@@ -104,6 +104,33 @@ sources:
     description: "Concise practitioner news across enterprise software engineering and AI tooling."
 
   # =========================================================================
+  # Official Release Changelogs (GitHub Releases REST API)
+  # =========================================================================
+  - id: "claude-code-releases"
+    name: "Claude Code Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/anthropics/claude-code/releases"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    query_params:
+      per_page: 15
+      include_prereleases: false
+    description: "Official Anthropic Claude Code CLI releases and changelogs."
+
+  - id: "openai-codex-releases"
+    name: "OpenAI Codex CLI Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/openai/codex/releases"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    query_params:
+      per_page: 15
+      include_prereleases: false
+    description: "Official OpenAI Codex CLI releases and developer updates."
+
+  # =========================================================================
   # Community Signal & Corroboration
   # =========================================================================
   - id: "hn-ai-sdlc"
@@ -114,17 +141,22 @@ sources:
     authority_weight: 0.9
     enabled: true
     query_params:
-      query: "\"coding agent\" OR \"claude code\" OR \"cursor\" OR \"copilot\" OR \"mcp\" OR \"llm eval\" OR \"ai testing\""
+      queries:
+        - "claude code"
+        - "github copilot"
+        - "coding agent"
+        - "cursor ide"
+        - "mcp server"
+        - "llm eval"
       tags: "story"
       min_points: 50
     description: "High-traction community discussions corroborating major product launches and practitioner reactions."
 
 relevance_rules:
   required_any_patterns:
-    - '\b(?:ai|llm|agent(?:ic)?|copilot|claude|gemini|openai|gpt|cursor|windsurf|codex|mcp)\b'
-    - '\b(?:ide|ci/cd|devops|sdlc|code review|testing|evals?|developer|engineering|sdk|cli|compiler|debugger)\b'
+    - '\b(?:ai|llm|agent(?:ic)?|copilot|claude|gemini|gemma|openai|anthropic|gpt|cursor|windsurf|codex|junie|mcp|evals?|llm-as-judge|adk|rag|deepseek|qwen|llama|mistral)\b'
   negative_title_patterns:
-    - '\b(?:hiring|job opening|we are hiring|series [a-d] funding|raises \$\d+m)\b'
+    - '\b(?:hiring|job opening|we are hiring|series [a-d] funding|raises \$\d+m|opening an? .* office)\b'
 
 fluff_rules:
   drop_patterns:

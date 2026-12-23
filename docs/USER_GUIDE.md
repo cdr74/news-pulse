@@ -48,8 +48,8 @@ cp .env.example .env
 
 1. **Metadata:** `id`, `name`, `description`, `top_n` (default `10`), `lookback_days` (default `7`).
 2. **Categories:** 4–6 concise area tags displayed as filter chips on the weekly cards.
-3. **Sources:** RSS/Atom blogs, GitHub Releases feeds, and HackerNews Algolia search queries—marking official vendor feeds with `is_official_vendor: true` so deduplication prefers official announcements over secondary commentary.
-4. **Sieve Rules:** Word-boundary relevance anchors and anti-fluff drop patterns.
+3. **Sources:** RSS/Atom blogs (`channel: rss`), GitHub Releases REST feeds (`channel: github_releases`, supporting `per_page` and `include_prereleases`), and HackerNews Algolia search queries (`channel: community`, supporting `queries: [...]`, `tags`, and `min_points`)—marking official vendor feeds with `is_official_vendor: true` so deduplication prefers official announcements over secondary commentary.
+4. **Sieve Rules:** Word-boundary relevance anchors (`required_any_patterns`, optional `required_all_patterns`, `negative_title_patterns`) and anti-fluff `drop_patterns`.
 5. **Editorial Rubric:** Concise instructions telling the LLM ranker what constitutes high-substance, actionable news for your day-to-day role.
 
 ---

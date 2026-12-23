@@ -99,7 +99,7 @@ class SourceConfig(BaseModel):
     is_official_vendor: bool = False
     authority_weight: float = Field(default=1.0, ge=0.1, le=3.0)
     enabled: bool = True
-    query_params: dict[str, str | int | float | bool] = Field(default_factory=dict)
+    query_params: dict[str, str | int | float | bool | list[str]] = Field(default_factory=dict)
     description: str = ""
 
     @field_validator("id")
@@ -123,9 +123,10 @@ class RelevanceRules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     required_any_patterns: list[str] = Field(default_factory=list)
+    required_all_patterns: list[str] = Field(default_factory=list)
     negative_title_patterns: list[str] = Field(default_factory=list)
 
-    @field_validator("required_any_patterns", "negative_title_patterns")
+    @field_validator("required_any_patterns", "required_all_patterns", "negative_title_patterns")
     @classmethod
     def _check_patterns(cls, patterns: list[str]) -> list[str]:
         return _validate_regex_list(patterns)

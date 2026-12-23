@@ -12,8 +12,8 @@
 src/pulse/
 ├── core/            # Pure Pydantic v2 models (`models.py`), URL canonicalizer (`urls.py`), `PulseSettings` (`config.py`), YAML loader (`profiles.py`)
 ├── db/              # Stdlib `sqlite3` persistence layer (`schema.py` with `PRAGMA user_version` migrations, `repository.py`)
-├── ingestion/       # Async collectors (RSS/Atom, GitHub Releases/Changelogs, HN Algolia) + BaseIngestor protocol
-├── pipeline/        # 3-stage editorial pipeline (AntiFluffSieve, EventDeduplicator, EditorialRanker)
+├── ingestion/       # Async collectors (`base.py`, `rss.py`, `github_releases.py`, `community.py`) + fault-isolated `orchestrator.py`
+├── pipeline/        # 3-stage editorial pipeline (Stage 1 `sieve.py`; Stage 2/3 in Milestone 3)
 ├── providers/       # Pluggable LLMProvider adapters (AgyCliProvider, GeminiProvider, OpenAICompatProvider, MockProvider)
 └── presentation/    # Click + Rich CLI (`pulse`), JSON exporter (`pulse.json`), Markdown weekly digest generator
 ```

@@ -30,14 +30,14 @@
 **Goal:** Build resilient asynchronous collectors for vendor blogs, release feeds, and community discussions, plus a deterministic Stage 1 anti-fluff filter.
 
 ### Stories & Tasks
-- [ ] **M2-T1: Ingestion Architecture & Anti-Fluff Specification (ADR-0002)**
-  - Author ADR-0002 specifying collector protocols, polite rate-limiting, official-vendor tagging, and empirical anti-fluff heuristic thresholds.
-- [ ] **M2-T2: RSS/Atom, GitHub Releases & HackerNews Algolia Collectors**
-  - Implement `src/pulse/ingestion/` (`base.py`, `rss.py`, `github_releases.py`, `community.py`) with per-source error isolation and watermark filtering.
+- [x] **M2-T1: Ingestion Architecture & Anti-Fluff Specification (ADR-0002)**
+  - Authored [ADR-0002](adr/0002-multi-channel-ingestion-and-anti-fluff-sieve.md) specifying collector protocols, polite rate-limiting, official-vendor tagging, and empirically calibrated anti-fluff heuristic thresholds.
+- [x] **M2-T2: RSS/Atom, GitHub Releases & HackerNews Algolia Collectors (ADR-0002)**
+  - Implemented `src/pulse/ingestion/` (`base.py`, `rss.py`, `github_releases.py`, `community.py`, `orchestrator.py`) with per-source error isolation, transient retries, and watermark tracking.
   - *Acceptance Criteria:* Full offline unit tests via `httpx.MockTransport`.
-- [ ] **M2-T3: Stage 1 Deterministic Anti-Fluff & Relevance Sieve**
-  - Implement `src/pulse/pipeline/sieve.py` applying profile-driven word-boundary relevance rules and anti-fluff rules (dropping clickbait listicles, funding-only PR, and vague teasers without penalizing concrete vendor launches).
-  - *Acceptance Criteria:* Unit tests verify high precision against curated real-world product announcements vs. marketing fluff.
+- [x] **M2-T3: Stage 1 Deterministic Anti-Fluff & Relevance Sieve (ADR-0002)**
+  - Implemented `src/pulse/pipeline/sieve.py` applying profile-driven word-boundary relevance rules (`required_any_patterns`, `required_all_patterns`, `negative_title_patterns`) and anti-fluff rules without penalizing concrete vendor launches.
+  - *Acceptance Criteria:* Unit tests verify high precision and recall against curated real-world product announcements vs. marketing fluff and off-topic noise.
 
 ---
 
