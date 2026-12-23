@@ -54,7 +54,22 @@ cp .env.example .env
 
 ---
 
-## 3. Development & Quality Gates
+## 3. Editorial Scoring & Anti-Rehash Decision Gates (ADR-0003)
+
+To prevent marketing fluff and "warmed-up yesterday's news" from crowding out genuine weekly launches, Stage 2 and Stage 3 enforce a **3-Layer Defense**:
+
+| Gate / Signal | Rule | Effect |
+| :--- | :--- | :--- |
+| **Layer 1: Cross-Week URL Suppression** | Exact URL match or non-official link-post citing a URL published in a prior week (`iso_week < target_iso_week`) | Dropped deterministically before LLM calls |
+| **Layer 2: 4-Week Prior Memory (`event_status`)** | LLM compares each story against the last 4 weeks of published briefings (`new_event` / `material_update` / `rehash_or_commentary`) | `rehash_or_commentary` is dropped; `material_update` requires `novelty_score >= 0.55` |
+| **Concreteness & Fluff Gate** | `is_fluff == True` or `concreteness_score < 0.35` | Dropped |
+| **Composite Substance Score** | `0.40 * concreteness + 0.40 * impact + 0.20 * novelty` + logarithmic corroboration (`<= +0.08`) & community (`<= +0.04`) boost | Ranks surviving stories |
+| **Layer 3: Editor-in-Chief Pass** | Single final LLM pass over top `16–20` survivors | Merges paraphrased same-week duplicates (preserving official links) and sweeps residual rehashes |
+| **Soft Diversity Dampening** | `-0.06` per extra story from the same source after 2; `-0.04` per extra story in the same category after 3 | Balances Top N without hard-dropping major launches |
+
+---
+
+## 4. Development & Quality Gates
 
 Before committing or pushing any changes, run the full local validation suite:
 

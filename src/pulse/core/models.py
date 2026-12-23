@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
@@ -22,6 +23,7 @@ from pulse.core.urls import canonicalize_url, compute_cluster_id, compute_item_i
 SourceChannel = Literal["rss", "github_releases", "community"]
 LLMProviderName = Literal["agy", "gemini", "openai_compat", "ollama", "mock"]
 SyncStatus = Literal["ok", "error"]
+EventStatus = Literal["new_event", "material_update", "rehash_or_commentary"]
 
 _PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -364,12 +366,61 @@ class EditorialEvaluation(BaseModel):
     summary: str = Field(min_length=1)
     why_it_matters: str = Field(min_length=1)
     category: str = Field(min_length=1)
+    event_status: EventStatus = "new_event"
+    related_prior_week: IsoWeekStr | None = None
     concreteness_score: float = Field(ge=0.0, le=1.0)
     impact_score: float = Field(ge=0.0, le=1.0)
     novelty_score: float = Field(ge=0.0, le=1.0)
     composite_score: float = Field(ge=0.0, le=1.0)
     is_fluff: bool = False
     evaluated_at: UtcDatetime
+
+
+class PriorBriefingItem(BaseModel):
+    """Compact summary of a previously published story for 4-week novelty memory."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    iso_week: IsoWeekStr
+    story_id: str = Field(min_length=1)
+    headline: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    url: str
+    primary_source: str = Field(min_length=1)
+
+    @field_validator("url")
+    @classmethod
+    def _normalize_url(cls, value: str) -> str:
+        return canonicalize_url(value)
+
+
+def compute_eval_cache_key(rubric_hash: str, prior_memory: Sequence[PriorBriefingItem]) -> str:
+    """Derive a deterministic 16-char cache key combining profile rubric and prior memory."""
+    memory_fingerprint = [
+        [item.iso_week, item.story_id, item.url]
+        for item in sorted(prior_memory, key=lambda entry: (entry.iso_week, entry.story_id))
+    ]
+    payload = {"rubric_hash": rubric_hash, "prior_memory": memory_fingerprint}
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def extract_prior_memory(briefings: Sequence[WeeklyBriefing]) -> list[PriorBriefingItem]:
+    """Flatten recent prior ``WeeklyBriefing`` objects into compact novelty-memory entries."""
+    items: list[PriorBriefingItem] = []
+    for briefing in briefings:
+        for entry in briefing.entries:
+            items.append(
+                PriorBriefingItem(
+                    iso_week=briefing.iso_week,
+                    story_id=entry.story_id,
+                    headline=entry.headline,
+                    summary=entry.summary,
+                    url=entry.url,
+                    primary_source=entry.primary_source,
+                )
+            )
+    return items
 
 
 class BriefingEntry(BaseModel):

@@ -45,14 +45,14 @@
 **Goal:** Collapse multi-outlet launch coverage within a 7-day window and produce ranked Top-N weekly briefings using local `agy` CLI or pluggable LLM APIs.
 
 ### Stories & Tasks
-- [ ] **M3-T1: Deduplication & Editorial Ranking Specification (ADR-0003)**
-  - Author ADR-0003 defining 7-day story clustering, canonical official-link election, LLM provider contracts (`agy`, `gemini`, `openai_compat`, `mock`), and Top-N diversity ranking.
-- [ ] **M3-T2: Pluggable LLM Providers (`AgyCliProvider`, `GeminiProvider`, `MockProvider`)**
-  - Implement `src/pulse/providers/` with bounded concurrency semaphore, `cwd=tempfile.gettempdir()` subprocess isolation, `--disable-slash-commands`, and non-degenerate deterministic mock responses.
-- [ ] **M3-T3: Stage 2 7-Day Event Deduplicator**
-  - Implement `src/pulse/pipeline/deduplicator.py` collapsing overlapping coverage into `StoryCluster` entities and electing official vendor announcements as primary URLs.
-- [ ] **M3-T4: Stage 3 Editorial Substance Ranker & Top-N Selector**
-  - Implement `src/pulse/pipeline/ranker.py` evaluating concreteness, practical impact, and novelty, and emitting ranked Top-N `WeeklyBriefing` entries.
+- [x] **M3-T1: 3-Layer Deduplication, 4-Week Memory & Editorial Ranking Specification (ADR-0003)**
+  - Authored [ADR-0003](adr/0003-event-deduplication-llm-providers-and-editorial-ranker.md) defining Layer 1 deterministic clustering, Layer 2 4-week novelty memory & `event_status` classification, Layer 3 Editor-in-Chief curation pass, LLM provider contracts, SQLite migration v2, and soft diversity dampening.
+- [x] **M3-T2: Pluggable LLM Providers (`AgyCliProvider`, `GeminiProvider`, `OpenAICompatProvider`, `MockProvider`) (ADR-0003)**
+  - Implemented `src/pulse/providers/` (`base.py`, `agy_cli.py`, `mock.py`, `gemini.py`, `openai_compat.py`, `factory.py`) with `cwd=tempfile.gettempdir()`, `--disable-slash-commands`, `--mode plan`, `stdin` prompt delivery, and deterministic mock responses.
+- [x] **M3-T3: Stage 2 7-Day Event Deduplicator & SQLite Migration v2 (ADR-0003)**
+  - Implemented `src/pulse/pipeline/deduplicator.py` collapsing overlapping coverage into `StoryCluster` entities, electing official vendor URLs, and suppressing prior published URLs, plus SQLite v2 migration (`event_status`, `related_prior_week`, `list_recent_briefings`).
+- [x] **M3-T4: Stage 3 Editorial Substance Ranker & Editor-in-Chief Pass (ADR-0003)**
+  - Implemented `src/pulse/pipeline/ranker.py` with rubric+memory cache reuse, novelty/fluff gating, Layer 3 semantic merge/drop curation with graceful degradation, and soft source/category diversity dampening.
 
 ---
 

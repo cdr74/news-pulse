@@ -15,6 +15,7 @@ from pulse.core.models import (
     BriefingEntry,
     EditorialEvaluation,
     EngagementMetrics,
+    EventStatus,
     LLMProviderName,
     RawNewsItem,
     RelatedLink,
@@ -378,10 +379,11 @@ class PulseRepository:
             INSERT INTO editorial_evaluations (
                 story_id, rubric_hash, provider_name, model_name,
                 headline, summary, why_it_matters, category,
+                event_status, related_prior_week,
                 concreteness_score, impact_score, novelty_score, composite_score,
                 is_fluff, evaluated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(story_id, rubric_hash) DO UPDATE SET
                 provider_name = excluded.provider_name,
                 model_name = excluded.model_name,
@@ -389,6 +391,8 @@ class PulseRepository:
                 summary = excluded.summary,
                 why_it_matters = excluded.why_it_matters,
                 category = excluded.category,
+                event_status = excluded.event_status,
+                related_prior_week = excluded.related_prior_week,
                 concreteness_score = excluded.concreteness_score,
                 impact_score = excluded.impact_score,
                 novelty_score = excluded.novelty_score,
@@ -408,6 +412,8 @@ class PulseRepository:
                     evaluation.summary,
                     evaluation.why_it_matters,
                     evaluation.category,
+                    evaluation.event_status,
+                    evaluation.related_prior_week,
                     evaluation.concreteness_score,
                     evaluation.impact_score,
                     evaluation.novelty_score,
@@ -451,6 +457,7 @@ class PulseRepository:
 
     @staticmethod
     def _row_to_evaluation(row: sqlite3.Row) -> EditorialEvaluation:
+        related_week = row["related_prior_week"]
         return EditorialEvaluation(
             story_id=str(row["story_id"]),
             rubric_hash=str(row["rubric_hash"]),
@@ -460,6 +467,8 @@ class PulseRepository:
             summary=str(row["summary"]),
             why_it_matters=str(row["why_it_matters"]),
             category=str(row["category"]),
+            event_status=cast(EventStatus, str(row["event_status"])),
+            related_prior_week=str(related_week) if related_week is not None else None,
             concreteness_score=float(row["concreteness_score"]),
             impact_score=float(row["impact_score"]),
             novelty_score=float(row["novelty_score"]),
@@ -557,6 +566,33 @@ class PulseRepository:
             ORDER BY iso_week DESC
             """,
                 (profile_id,),
+            )
+            .fetchall()
+        )
+        return [self._row_to_weekly_briefing(row) for row in rows]
+
+    def list_recent_briefings(
+        self,
+        profile_id: str,
+        before_iso_week: str,
+        *,
+        limit_weeks: int = 4,
+    ) -> list[WeeklyBriefing]:
+        """Return up to ``limit_weeks`` published briefings strictly prior to ``before_iso_week``."""
+        validated_week = validate_iso_week(before_iso_week)
+        bounded_limit = max(0, limit_weeks)
+        if bounded_limit == 0:
+            return []
+        rows = (
+            self._require_conn()
+            .execute(
+                """
+            SELECT * FROM weekly_briefings
+            WHERE profile_id = ? AND iso_week < ?
+            ORDER BY iso_week DESC
+            LIMIT ?
+            """,
+                (profile_id, validated_week, bounded_limit),
             )
             .fetchall()
         )

@@ -85,6 +85,7 @@ uv run pytest -v
 | **[System Architecture ADR (ADR-0000)](docs/adr/0000-overall-system-architecture.md)** | Macro topology, SQLite vs. Postgres rationale, failure modes, and scalability limits. |
 | **[Core Schemas, Profiles & SQLite ADR (ADR-0001)](docs/adr/0001-core-schemas-profiles-and-sqlite-persistence.md)** | Pydantic v2 domain contracts, URL canonicalization, profile validation, and `sqlite3` persistence with `PRAGMA user_version` migrations. |
 | **[Ingestion & Anti-Fluff Sieve ADR (ADR-0002)](docs/adr/0002-multi-channel-ingestion-and-anti-fluff-sieve.md)** | Stdlib XML RSS/Atom, GitHub Releases REST, HN Algolia multi-query collectors, fault-isolated orchestration, and Stage 1 deterministic sieve. |
+| **[3-Layer Deduplication, Providers & Ranker ADR (ADR-0003)](docs/adr/0003-event-deduplication-llm-providers-and-editorial-ranker.md)** | Layer 1 hybrid deduplication, 4-week novelty memory, hardened `agy` CLI & API providers, Editor-in-Chief curation pass, and soft diversity ranking. |
 | **[System Design & Contracts](docs/design/architecture.md)** | Component boundaries, Pydantic v2 data schemas, SQLite tables, and `pulse.json` contract. |
 | **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
 | **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
@@ -96,8 +97,8 @@ uv run pytest -v
 ## 🗺️ Roadmap Milestones
 
 - [x] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(ADR-0001 Complete)*
-- [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete — 34 unit tests passing)*
-- [ ] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `mock`), 7-Day Event Deduplication & Editorial Ranker
+- [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete)*
+- [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete — 46 unit tests passing)*
 - [ ] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse ui`), Markdown Reports & Static Reader Web UI
 - [ ] **Milestone 5:** GitHub Pages Deployment, Multi-Profile Switching & Automated Releases
 

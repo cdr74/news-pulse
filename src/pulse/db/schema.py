@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-SCHEMA_VERSION: int = 1
+SCHEMA_VERSION: int = 2
 
 
 class DatabaseMigrationError(Exception):
@@ -129,7 +129,15 @@ _MIGRATION_V1: tuple[str, ...] = (
     """,
 )
 
-MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = ((1, _MIGRATION_V1),)
+_MIGRATION_V2: tuple[str, ...] = (
+    "ALTER TABLE editorial_evaluations ADD COLUMN event_status TEXT NOT NULL DEFAULT 'new_event'",
+    "ALTER TABLE editorial_evaluations ADD COLUMN related_prior_week TEXT",
+)
+
+MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (1, _MIGRATION_V1),
+    (2, _MIGRATION_V2),
+)
 
 
 def get_schema_version(conn: sqlite3.Connection) -> int:

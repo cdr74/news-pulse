@@ -379,3 +379,132 @@ def test_sync_watermarks_round_trip(tmp_path: Path) -> None:
 
         listed = repo.list_watermarks("ai-sdlc")
         assert [w.source_id for w in listed] == ["broken-feed", "github-blog"]
+
+
+def test_migration_v1_to_v2_preserves_existing_rows_and_lists_recent_briefings(
+    tmp_path: Path,
+) -> None:
+    from pulse.core.models import compute_eval_cache_key, extract_prior_memory
+    from pulse.db.schema import _MIGRATION_V1
+
+    db_path = tmp_path / "legacy-v1.db"
+    pub = _utc(2026, 12, 10, 12)
+
+    # Seed a genuine v1 SQLite database manually
+    conn = sqlite3.connect(str(db_path))
+    try:
+        for stmt in _MIGRATION_V1:
+            conn.execute(stmt)
+        conn.execute("PRAGMA user_version = 1")
+        conn.execute(
+            """
+            INSERT INTO story_clusters (
+                id, profile_id, iso_week, canonical_url, canonical_title,
+                primary_source_id, primary_source_name, is_official_vendor,
+                published_at, member_item_ids_json, related_links_json,
+                outlet_count, community_points, community_comments,
+                combined_excerpt, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "legacy-cluster-1",
+                "ai-sdlc",
+                "2026-W50",
+                "https://example.com/legacy",
+                "Legacy Story",
+                "src-1",
+                "Source 1",
+                1,
+                "2026-12-10T12:00:00Z",
+                '["m1"]',
+                "[]",
+                1,
+                0,
+                0,
+                "Excerpt",
+                "2026-12-10T12:00:00Z",
+            ),
+        )
+        conn.execute(
+            """
+            INSERT INTO editorial_evaluations (
+                story_id, rubric_hash, provider_name, model_name,
+                headline, summary, why_it_matters, category,
+                concreteness_score, impact_score, novelty_score, composite_score,
+                is_fluff, evaluated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "legacy-cluster-1",
+                "legacy-rubric",
+                "mock",
+                "mock-v1",
+                "Legacy Story Headline",
+                "Legacy summary",
+                "Legacy impact",
+                "Coding Agents & IDEs",
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0,
+                "2026-12-10T12:00:00Z",
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    with PulseRepository(db_path) as repo:
+        assert repo.schema_version() == SCHEMA_VERSION == 2
+        migrated_eval = repo.get_evaluation("legacy-cluster-1", "legacy-rubric")
+        assert migrated_eval is not None
+        assert migrated_eval.event_status == "new_event"
+        assert migrated_eval.related_prior_week is None
+
+        # Persist 5 weeks of briefings and confirm limit_weeks=4 strictly prior to W52
+        for week_num in (47, 48, 49, 50, 51, 52):
+            iso_week = f"2026-W{week_num:02d}"
+            repo.save_weekly_briefing(
+                WeeklyBriefing(
+                    profile_id="ai-sdlc",
+                    profile_name="AI SDLC",
+                    iso_week=iso_week,
+                    window_start=pub,
+                    window_end=pub,
+                    generated_at=pub,
+                    total_ingested=10,
+                    total_passed_sieve=5,
+                    total_clusters=2,
+                    entries=[
+                        BriefingEntry(
+                            rank=1,
+                            story_id=f"story-{iso_week}",
+                            headline=f"Headline {iso_week}",
+                            summary=f"Summary {iso_week}",
+                            why_it_matters="Matters",
+                            category="Models & APIs",
+                            substance_score=0.85,
+                            outlet_count=1,
+                            primary_source="Vendor",
+                            url=f"https://example.com/{iso_week}",
+                            published_at=pub,
+                        )
+                    ],
+                )
+            )
+
+        recent = repo.list_recent_briefings("ai-sdlc", before_iso_week="2026-W52", limit_weeks=4)
+        assert [b.iso_week for b in recent] == ["2026-W51", "2026-W50", "2026-W49", "2026-W48"]
+
+        memory = extract_prior_memory(recent)
+        assert len(memory) == 4
+        key_a = compute_eval_cache_key("rubric-1", memory)
+        key_b = compute_eval_cache_key("rubric-1", list(reversed(memory)))
+        key_diff_rubric = compute_eval_cache_key("rubric-2", memory)
+        key_diff_mem = compute_eval_cache_key("rubric-1", memory[:2])
+        assert key_a == key_b
+        assert key_a != key_diff_rubric
+        assert key_a != key_diff_mem
