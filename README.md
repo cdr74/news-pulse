@@ -1,6 +1,7 @@
 # News Pulse
 
 [![CI Pipeline](https://github.com/cdr74/news-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/cdr74/news-pulse/actions/workflows/ci.yml)
+[![Live Briefing Reader](https://img.shields.io/badge/reader-GitHub%20Pages-indigo)](https://cdr74.github.io/news-pulse/)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![Type Checked: mypy](https://img.shields.io/badge/type%20checked-mypy-blue.svg)](https://mypy-lang.org/)
@@ -108,7 +109,7 @@ uv run pytest -v
 - [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete)*
 - [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete)*
 - [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete)*
-- [ ] **Milestone 5:** GitHub Pages Deployment, Multi-Profile Switching & Automated Releases *(M5-T2 Complete — 53 tests passing + `web/` build verified; verifying remote CI & Pages)*
+- [x] **Milestone 5:** GitHub Pages Deployment (`https://cdr74.github.io/news-pulse/`), Multi-Profile Switching & Automated Releases *(Complete — 53 tests passing, CI/Pages/Release Please verified)*
 
 ---
 
