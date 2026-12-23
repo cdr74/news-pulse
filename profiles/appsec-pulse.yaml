@@ -1,0 +1,156 @@
+version: "1.0"
+id: "appsec-pulse"
+name: "Cybersecurity & AppSec Pulse"
+description: >-
+  Weekly high-signal application security research, critical vulnerability advisories,
+  supply-chain incidents, and AppSec tooling releases for engineering and security teams.
+top_n: 10
+lookback_days: 7
+
+categories:
+  - "Vulnerabilities & CVEs"
+  - "Web & API Security"
+  - "Supply Chain & CI/CD"
+  - "Cloud & Runtime Security"
+  - "AppSec Tooling"
+  - "Threat Intelligence"
+
+sources:
+  # =========================================================================
+  # Official Advisories & Security Vendor Research
+  # =========================================================================
+  - id: "cisa-advisories"
+    name: "CISA Cybersecurity Advisories"
+    channel: "rss"
+    url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+    is_official_vendor: true
+    authority_weight: 1.35
+    enabled: true
+    description: "Official CISA ICS, KEV, and critical cybersecurity advisories."
+
+  - id: "project-zero"
+    name: "Google Project Zero"
+    channel: "rss"
+    url: "https://googleprojectzero.blogspot.com/feeds/posts/default?alt=rss"
+    is_official_vendor: true
+    authority_weight: 1.35
+    enabled: true
+    description: "Deep technical zero-day vulnerability research and exploitation write-ups."
+
+  - id: "github-security"
+    name: "GitHub Security Blog"
+    channel: "rss"
+    url: "https://github.blog/security/feed/"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    description: "Software supply chain security, secret scanning, CodeQL, and vulnerability disclosures."
+
+  - id: "portswigger-research"
+    name: "PortSwigger Research"
+    channel: "rss"
+    url: "https://portswigger.net/research/rss"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "Original web and HTTP/API exploitation research from the Burp Suite research team."
+
+  # =========================================================================
+  # Independent Practitioner Research & Reporting
+  # =========================================================================
+  - id: "trail-of-bits"
+    name: "Trail of Bits Blog"
+    channel: "rss"
+    url: "https://blog.trailofbits.com/index.xml"
+    is_official_vendor: false
+    authority_weight: 1.25
+    enabled: true
+    description: "Practical security audits, cryptography, sandboxing, and program analysis."
+
+  - id: "krebs-on-security"
+    name: "Krebs on Security"
+    channel: "rss"
+    url: "https://krebsonsecurity.com/feed/"
+    is_official_vendor: false
+    authority_weight: 1.2
+    enabled: true
+    description: "Investigative reporting on active breaches, ransomware, and threat actors."
+
+  - id: "schneier-security"
+    name: "Schneier on Security"
+    channel: "rss"
+    url: "https://www.schneier.com/feed/atom/"
+    is_official_vendor: false
+    authority_weight: 1.1
+    enabled: true
+    description: "Curated commentary on security engineering, cryptography, and policy."
+
+  # =========================================================================
+  # AppSec Tooling Releases (GitHub Releases REST API)
+  # =========================================================================
+  - id: "semgrep-releases"
+    name: "Semgrep Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/semgrep/semgrep/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Static analysis and AppSec rule engine releases."
+
+  - id: "trivy-releases"
+    name: "Aqua Trivy Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/aquasecurity/trivy/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Container, IaC, SBOM, and vulnerability scanner releases."
+
+  # =========================================================================
+  # Community Signal & Corroboration
+  # =========================================================================
+  - id: "hn-appsec"
+    name: "HackerNews AppSec Stories"
+    channel: "community"
+    url: "https://hn.algolia.com/api/v1/search_by_date"
+    is_official_vendor: false
+    authority_weight: 0.9
+    enabled: true
+    query_params:
+      queries:
+        - "CVE"
+        - "zero-day"
+        - "supply chain attack"
+        - "vulnerability"
+        - "appsec"
+        - "oauth"
+      tags: "story"
+      min_points: 50
+    description: "High-traction community security disclosures and incident discussions."
+
+relevance_rules:
+  required_any_patterns:
+    - '\b(?:cve-\d{4}-\d+|zero[- ]day|rce|xss|ssrf|csrf|sqli|auth(?:entication)? bypass|privilege escalation|supply[- ]chain|vulnerability|exploit|malware|ransomware|sandbox|sbom|codeql|semgrep|trivy|oauth|tls|cryptograph(?:y|ic)|appsec|advisory|patch|backdoor|breach)\b'
+  negative_title_patterns:
+    - '\b(?:hiring|job opening|we are hiring|series [a-d] funding|raises \$\d+m|podcast episode|webinar)\b'
+
+fluff_rules:
+  drop_patterns:
+    - '\b(?:top \d+ (?:best )?security tools|you won''t believe|silver bullet|unhackable)\b'
+    - '\b(?:sponsored post|webinar registration|register now|ebook download|whitepaper download)\b'
+
+editorial_rubric:
+  audience: "Senior Application Security & Software Engineering leader triaging real weekly risks and tooling updates."
+  prioritize:
+    - "Actively exploited vulnerabilities, critical CVEs with concrete mitigation guidance, and supply-chain compromises."
+    - "Reproducible web/API/runtime exploitation research with clear defensive takeaways."
+    - "Concrete releases in AppSec scanners, CI/CD security gates, and platform defenses."
+  deprioritize:
+    - "Vendor FUD, generic compliance checklists, or pure funding/M&A announcements."
+    - "High-level executive opinion pieces without concrete technical indicators or remediation steps."

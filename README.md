@@ -97,6 +97,7 @@ uv run pytest -v
 | **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
 | **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
 | **[Reference Profile: AI SDLC](profiles/ai-sdlc.yaml)** | Seed product blogs, changelogs, HN queries, and editorial rubric for AI SDLC news. |
+| **[Second Profile: Cybersecurity & AppSec](profiles/appsec-pulse.yaml)** | Independent AppSec & vulnerability advisory profile proving 100% subject-agnosticism across backend, export, and reader UI. |
 | **[Project Directives (AGENTS.md)](AGENTS.md)** | Two-phase protocol, local verification commands, and pre-commit documentation parity gate. |
 
 ---
@@ -106,8 +107,8 @@ uv run pytest -v
 - [x] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(ADR-0001 Complete)*
 - [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete)*
 - [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete)*
-- [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete — 50 tests passing + `web/` build verified)*
-- [ ] **Milestone 5:** GitHub Pages Deployment, Multi-Profile Switching & Automated Releases
+- [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete)*
+- [ ] **Milestone 5:** GitHub Pages Deployment, Multi-Profile Switching & Automated Releases *(M5-T2 Complete — 53 tests passing + `web/` build verified; verifying remote CI & Pages)*
 
 ---
 

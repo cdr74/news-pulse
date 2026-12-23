@@ -45,7 +45,7 @@ cp .env.example .env
 
 ## 2. Authoring a New Topic Profile (`profiles/<name>.yaml`)
 
-`news-pulse` is completely subject-agnostic. To track any new domain (e.g., cloud security, Rust ecosystem, fintech engineering), copy [`profiles/ai-sdlc.yaml`](../profiles/ai-sdlc.yaml) to `profiles/<your-topic>.yaml` and customize:
+`news-pulse` is completely subject-agnostic and ships with two ready-to-run profiles: [`profiles/ai-sdlc.yaml`](../profiles/ai-sdlc.yaml) and [`profiles/appsec-pulse.yaml`](../profiles/appsec-pulse.yaml). To track any new domain (e.g., cloud security, Rust ecosystem, fintech engineering), copy either profile to `profiles/<your-topic>.yaml` and customize:
 
 1. **Metadata:** `id`, `name`, `description`, `top_n` (default `10`), `lookback_days` (default `7`).
 2. **Categories:** 4–6 concise area tags displayed as filter chips on the weekly cards.

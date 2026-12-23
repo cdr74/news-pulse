@@ -76,5 +76,5 @@
 ### Stories & Tasks
 - [ ] **M5-T1: Live GitHub Pages Deployment & Offline Release Bundles**
   - Verify `.github/workflows/pages.yml` and `.github/workflows/release.yml` publish static reader bundles cleanly on push and release.
-- [ ] **M5-T2: Second Topic Profile Validation**
-  - Author a second non-AI-SDLC sample profile to prove 100% subject-agnosticism across backend, export, and reader UI.
+- [x] **M5-T2: Second Topic Profile Validation**
+  - Authored `profiles/appsec-pulse.yaml` (Cybersecurity & AppSec Pulse with 10 verified RSS, GitHub Releases, and HN sources) and offline multi-profile portability tests (`tests/integration/test_multi_profile_portability.py`) proving 100% subject-agnosticism across backend, `pulse.json` export, Markdown digests, and reader UI.
