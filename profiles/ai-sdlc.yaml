@@ -1,0 +1,144 @@
+version: "1.0"
+id: "ai-sdlc"
+name: "AI SDLC Product Pulse"
+description: >-
+  Weekly high-signal product launches, model/IDE updates, and practical engineering news
+  across AI-assisted software development lifecycles.
+top_n: 10
+lookback_days: 7
+
+categories:
+  - "Coding Agents & IDEs"
+  - "Models & APIs"
+  - "CI/CD & DevOps"
+  - "Testing & Evals"
+  - "Security & Governance"
+  - "Engineering Practice"
+
+sources:
+  # =========================================================================
+  # Official Product & Platform Vendor Announcements
+  # =========================================================================
+  - id: "github-blog"
+    name: "GitHub Blog"
+    channel: "rss"
+    url: "https://github.blog/feed/"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "GitHub Copilot, Actions, Advanced Security, and SDLC product releases."
+
+  - id: "openai-news"
+    name: "OpenAI News"
+    channel: "rss"
+    url: "https://openai.com/news/rss.xml"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "Model launches, Codex/developer tooling, and API capability updates."
+
+  - id: "google-developers-blog"
+    name: "Google Developers Blog"
+    channel: "rss"
+    url: "https://developers.googleblog.com/feeds/posts/default?alt=rss"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    description: "Gemini developer tooling, IDE integrations, and AI SDK updates."
+
+  - id: "cloudflare-blog"
+    name: "Cloudflare Blog"
+    channel: "rss"
+    url: "https://blog.cloudflare.com/rss/"
+    is_official_vendor: true
+    authority_weight: 1.2
+    enabled: true
+    description: "Developer platform, Workers AI, security, and agent sandbox launches."
+
+  - id: "jetbrains-blog"
+    name: "JetBrains Blog"
+    channel: "rss"
+    url: "https://blog.jetbrains.com/feed/"
+    is_official_vendor: true
+    authority_weight: 1.2
+    enabled: true
+    description: "IDE releases, AI Assistant, Junie agent updates, and developer ergonomics."
+
+  # =========================================================================
+  # Practitioner Engineering Blogs & Curated Commentary
+  # =========================================================================
+  - id: "simon-willison"
+    name: "Simon Willison's Weblog"
+    channel: "rss"
+    url: "https://simonwillison.net/atom/everything/"
+    is_official_vendor: false
+    authority_weight: 1.25
+    enabled: true
+    description: "High-signal technical tracking of LLM releases, coding agents, and developer tools."
+
+  - id: "martin-fowler"
+    name: "Martin Fowler"
+    channel: "rss"
+    url: "https://martinfowler.com/feed.atom"
+    is_official_vendor: false
+    authority_weight: 1.25
+    enabled: true
+    description: "Practical software delivery architecture and AI-assisted engineering patterns."
+
+  - id: "pragmatic-engineer"
+    name: "The Pragmatic Engineer"
+    channel: "rss"
+    url: "https://newsletter.pragmaticengineer.com/feed"
+    is_official_vendor: false
+    authority_weight: 1.2
+    enabled: true
+    description: "Industry shifts, developer tooling adoption, and engineering leadership news."
+
+  - id: "infoq-ai-ml"
+    name: "InfoQ Development & AI"
+    channel: "rss"
+    url: "https://feed.infoq.com/"
+    is_official_vendor: false
+    authority_weight: 1.1
+    enabled: true
+    description: "Concise practitioner news across enterprise software engineering and AI tooling."
+
+  # =========================================================================
+  # Community Signal & Corroboration
+  # =========================================================================
+  - id: "hn-ai-sdlc"
+    name: "HackerNews AI SDLC Stories"
+    channel: "community"
+    url: "https://hn.algolia.com/api/v1/search_by_date"
+    is_official_vendor: false
+    authority_weight: 0.9
+    enabled: true
+    query_params:
+      query: "\"coding agent\" OR \"claude code\" OR \"cursor\" OR \"copilot\" OR \"mcp\" OR \"llm eval\" OR \"ai testing\""
+      tags: "story"
+      min_points: 50
+    description: "High-traction community discussions corroborating major product launches and practitioner reactions."
+
+relevance_rules:
+  required_any_patterns:
+    - '\b(?:ai|llm|agent(?:ic)?|copilot|claude|gemini|openai|gpt|cursor|windsurf|codex|mcp)\b'
+    - '\b(?:ide|ci/cd|devops|sdlc|code review|testing|evals?|developer|engineering|sdk|cli|compiler|debugger)\b'
+  negative_title_patterns:
+    - '\b(?:hiring|job opening|we are hiring|series [a-d] funding|raises \$\d+m)\b'
+
+fluff_rules:
+  drop_patterns:
+    - '\b(?:top \d+ (?:best )?ai tools|you won''t believe|game[- ]changing|revolutionary|silver bullet)\b'
+    - '\b(?:affiliate link|promo code|sponsored post|webinar registration|register now)\b'
+    - '\b(?:replaces? all (?:software )?(?:engineers?|developers?))\b'
+
+editorial_rubric:
+  audience: "Senior Quality & Software Engineering leader tracking practical AI SDLC shifts."
+  prioritize:
+    - "Concrete shipped capabilities (GA releases, API/model launches, IDE/agent features, pricing or security changes)."
+    - "Directly actionable impact on daily coding, code review, CI/CD, testing/evals, or enterprise governance."
+    - "Real practitioner experience reports with concrete lessons learned."
+  deprioritize:
+    - "Vague product teasers, waitlists without details, or pure funding announcements."
+    - "Generic thought-leadership essays predicting the future without concrete tooling impact."
+    - "Pure academic pre-prints without an immediately usable developer product or workflow shift."

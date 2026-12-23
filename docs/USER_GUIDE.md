@@ -1,0 +1,62 @@
+# News Pulse: User Guide & Operator Manual
+
+## ⚡ Quick Reference Cheatsheet *(Target CLI — Implemented in Milestones 1–4)*
+
+| Workflow Intent | Command | Description |
+| :--- | :--- | :--- |
+| **1. Install & Verify** | `uv sync --all-extras --dev && uv run pytest -v` | Installs Python dependencies and runs the offline test suite. |
+| **2. Weekly Sync (AI SDLC)** | `uv run pulse sync --profile ai-sdlc` | Fetches last 7 days of feeds, deduplicates stories, ranks Top N via `agy`, and exports `pulse.json` + Markdown digest. |
+| **3. Offline Smoke Test** | `uv run pulse sync --profile ai-sdlc --mock` | Runs the full pipeline deterministically with zero LLM calls. |
+| **4. Open Briefing Reader** | `uv run pulse ui` | Launches the local static reader dashboard on `http://localhost:5173`. |
+| **5. List Topic Profiles** | `uv run pulse profiles` | Lists and validates all available `profiles/*.yaml` configurations. |
+
+---
+
+## 1. Environment Setup
+
+```bash
+git clone https://github.com/cdr74/news-pulse.git
+cd news-pulse
+uv sync --all-extras --dev
+cp .env.example .env
+```
+
+### Configuration Variables (`.env`)
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `PULSE_DB_PATH` | Path to local SQLite database file | `data/pulse.db` |
+| `PULSE_DEFAULT_PROFILE` | Default Topic Profile ID | `ai-sdlc` |
+| `PULSE_LLM_PROVIDER` | Active LLM adapter (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`) | `agy` |
+| `PULSE_LLM_MAX_CONCURRENCY` | Max concurrent LLM requests during batch ranking | `4` |
+| `AGY_BINARY_PATH` | Path to local Antigravity CLI binary | `agy` |
+| `AGY_MODEL_NAME` | Optional model override for `agy` (e.g. `gemini-4-hydrogen-low`) | *(default)* |
+| `GEMINI_API_KEY` | Optional API key when using `PULSE_LLM_PROVIDER=gemini` | *(unset)* |
+| `GITHUB_TOKEN` | Optional GitHub token for release-feed rate limits | *(unset)* |
+
+---
+
+## 2. Authoring a New Topic Profile (`profiles/<name>.yaml`)
+
+`news-pulse` is completely subject-agnostic. To track any new domain (e.g., cloud security, Rust ecosystem, fintech engineering), copy [`profiles/ai-sdlc.yaml`](../profiles/ai-sdlc.yaml) to `profiles/<your-topic>.yaml` and customize:
+
+1. **Metadata:** `id`, `name`, `description`, `top_n` (default `10`), `lookback_days` (default `7`).
+2. **Categories:** 4–6 concise area tags displayed as filter chips on the weekly cards.
+3. **Sources:** RSS/Atom blogs, GitHub Releases feeds, and HackerNews Algolia search queries—marking official vendor feeds with `is_official_vendor: true` so deduplication prefers official announcements over secondary commentary.
+4. **Sieve Rules:** Word-boundary relevance anchors and anti-fluff drop patterns.
+5. **Editorial Rubric:** Concise instructions telling the LLM ranker what constitutes high-substance, actionable news for your day-to-day role.
+
+---
+
+## 3. Development & Quality Gates
+
+Before committing or pushing any changes, run the full local validation suite:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src tests
+uv run pytest -v
+```
+
+*(Once `web/` is added in Milestone 4, also run `cd web && npm run build`.)*

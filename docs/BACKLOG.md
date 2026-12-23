@@ -1,0 +1,80 @@
+# Product & Engineering Backlog: News Pulse
+
+## Project Overview
+- **Mission:** Lightweight, subject-agnostic weekly product & practitioner news briefing engine that filters fluff, deduplicates multi-outlet launch coverage, and delivers a crisp Top-N weekly summary via a static reader UI and Markdown digests.
+- **Repository:** `https://github.com/cdr74/news-pulse`
+- **Runtime & Persistence:** Python 3.12 (`uv`), embedded SQLite (`data/pulse.db`), Node.js 20+ (Vite + React + Tailwind static reader).
+- **Reference Profile:** `profiles/ai-sdlc.yaml` (AI SDLC product announcements, changelogs, engineering blogs, and community discussions).
+
+---
+
+## Milestone 1: Repository Baseline, Profile Contracts & SQLite Persistence
+**Goal:** Establish project scaffolding, CI parity, pure Pydantic v2 schemas, declarative YAML profile loader, and SQLite repository layer.
+
+### Stories & Tasks
+- [x] **M1-T1: Greenfield Scaffolding, Documentation Suite & CI Parity**
+  - Establish `README.md`, `AGENTS.md` (with `GEMINI.md`/`CLAUDE.md` symlinks), `docs/adr/0000-overall-system-architecture.md`, `docs/design/architecture.md`, `docs/BACKLOG.md`, `docs/USER_GUIDE.md`, `profiles/ai-sdlc.yaml`.
+  - Configure `pyproject.toml`, `uv.lock`, `ruff`, `mypy --strict`, `pytest`, `.github/workflows/` (`ci.yml`, `release.yml`, `pages.yml`), and Release Please configs.
+  - *Acceptance Criteria:* `uv sync`, `ruff check`, `ruff format --check`, `mypy src tests`, and `pytest` pass cleanly; linked and pushed to `https://github.com/cdr74/news-pulse`.
+- [ ] **M1-T2: Core Schemas, Configuration & Topic Profile Loader (ADR-0001)**
+  - Author ADR-0001 locking Pydantic v2 domain contracts (`TopicProfile`, `RawNewsItem`, `StoryCluster`, `EditorialEvaluation`, `WeeklyBriefing`) and SQLite schema.
+  - Implement `src/pulse/core/models.py`, `src/pulse/core/config.py`, and `src/pulse/core/profiles.py`.
+  - *Acceptance Criteria:* 100% unit test coverage validating `profiles/ai-sdlc.yaml` and rejecting malformed profiles cleanly.
+- [ ] **M1-T3: SQLite Persistence Layer & Watermark Store**
+  - Implement `src/pulse/db/repository.py` with idempotent upserts for `raw_items`, `story_clusters`, `editorial_evaluations`, `weekly_briefings`, and per-source watermarks.
+  - *Acceptance Criteria:* Hermetic unit tests using temporary SQLite files pass offline with `mypy --strict`.
+
+---
+
+## Milestone 2: Multi-Channel Product Ingestion & Stage 1 Anti-Fluff Sieve
+**Goal:** Build resilient asynchronous collectors for vendor blogs, release feeds, and community discussions, plus a deterministic Stage 1 anti-fluff filter.
+
+### Stories & Tasks
+- [ ] **M2-T1: Ingestion Architecture & Anti-Fluff Specification (ADR-0002)**
+  - Author ADR-0002 specifying collector protocols, polite rate-limiting, official-vendor tagging, and empirical anti-fluff heuristic thresholds.
+- [ ] **M2-T2: RSS/Atom, GitHub Releases & HackerNews Algolia Collectors**
+  - Implement `src/pulse/ingestion/` (`base.py`, `rss.py`, `github_releases.py`, `community.py`) with per-source error isolation and watermark filtering.
+  - *Acceptance Criteria:* Full offline unit tests via `httpx.MockTransport`.
+- [ ] **M2-T3: Stage 1 Deterministic Anti-Fluff & Relevance Sieve**
+  - Implement `src/pulse/pipeline/sieve.py` applying profile-driven word-boundary relevance rules and anti-fluff rules (dropping clickbait listicles, funding-only PR, and vague teasers without penalizing concrete vendor launches).
+  - *Acceptance Criteria:* Unit tests verify high precision against curated real-world product announcements vs. marketing fluff.
+
+---
+
+## Milestone 3: Event Deduplication, LLM Providers & Editorial Substance Ranker
+**Goal:** Collapse multi-outlet launch coverage within a 7-day window and produce ranked Top-N weekly briefings using local `agy` CLI or pluggable LLM APIs.
+
+### Stories & Tasks
+- [ ] **M3-T1: Deduplication & Editorial Ranking Specification (ADR-0003)**
+  - Author ADR-0003 defining 7-day story clustering, canonical official-link election, LLM provider contracts (`agy`, `gemini`, `openai_compat`, `mock`), and Top-N diversity ranking.
+- [ ] **M3-T2: Pluggable LLM Providers (`AgyCliProvider`, `GeminiProvider`, `MockProvider`)**
+  - Implement `src/pulse/providers/` with bounded concurrency semaphore, `cwd=tempfile.gettempdir()` subprocess isolation, `--disable-slash-commands`, and non-degenerate deterministic mock responses.
+- [ ] **M3-T3: Stage 2 7-Day Event Deduplicator**
+  - Implement `src/pulse/pipeline/deduplicator.py` collapsing overlapping coverage into `StoryCluster` entities and electing official vendor announcements as primary URLs.
+- [ ] **M3-T4: Stage 3 Editorial Substance Ranker & Top-N Selector**
+  - Implement `src/pulse/pipeline/ranker.py` evaluating concreteness, practical impact, and novelty, and emitting ranked Top-N `WeeklyBriefing` entries.
+
+---
+
+## Milestone 4: CLI Operations, Markdown Digests & Static Briefing Reader UI
+**Goal:** Deliver a zero-friction weekly operator workflow (`pulse sync`, `pulse digest`, `pulse ui`) and a clean, scannable web reader.
+
+### Stories & Tasks
+- [ ] **M4-T1: Reader UI & Export Specification (ADR-0004)**
+  - Author ADR-0004 specifying `pulse.json` schema, reader UX (week selector, profile switcher, Top-N cards, category pills, collapsible corroborating links, mobile responsiveness), and CLI ergonomics.
+- [ ] **M4-T2: CLI Commands (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`)**
+  - Implement `src/pulse/presentation/cli.py`, `exporter.py`, and `markdown.py`.
+- [ ] **M4-T3: Static Briefing Reader Web App (`web/`)**
+  - Build Vite + React + Tailwind reader SPA consuming `web/public/pulse.json`.
+  - *Acceptance Criteria:* `cd web && npm run build` passes with zero TypeScript errors; responsive across desktop and mobile viewports.
+
+---
+
+## Milestone 5: Continuous Delivery, GitHub Pages & Additional Profiles
+**Goal:** Automate live GitHub Pages publishing of weekly briefings and validate multi-profile portability.
+
+### Stories & Tasks
+- [ ] **M5-T1: Live GitHub Pages Deployment & Offline Release Bundles**
+  - Verify `.github/workflows/pages.yml` and `.github/workflows/release.yml` publish static reader bundles cleanly on push and release.
+- [ ] **M5-T2: Second Topic Profile Validation**
+  - Author a second non-AI-SDLC sample profile to prove 100% subject-agnosticism across backend, export, and reader UI.

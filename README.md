@@ -1,0 +1,106 @@
+# News Pulse
+
+[![CI Pipeline](https://github.com/cdr74/news-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/cdr74/news-pulse/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
+[![Type Checked: mypy](https://img.shields.io/badge/type%20checked-mypy-blue.svg)](https://mypy-lang.org/)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
+
+A lightweight, local-first, **subject-agnostic weekly product and practitioner news briefing engine**. Powered by declarative YAML **Topic Profiles** (`profiles/*.yaml`), `news-pulse` scans vendor announcements, release changelogs, engineering blogs, and community discussions, strips out marketing fluff and duplicate coverage, and distills each week into a crisp **Top N Briefing**—with a clear headline, a short practical summary (*what shipped & why it matters*), category tag, and canonical source link.
+
+---
+
+## 🎯 Why News Pulse?
+
+Staying on top of fast-moving domains (such as **AI SDLC tooling**, cloud infrastructure, or security engineering) without drowning in hype, teasers, and 10 blog posts re-reporting the same announcement requires a purpose-built editorial pipeline:
+
+- **Product-First, Not Paper-First:** Official product launches, GA releases, pricing/API shifts, and practitioner write-ups are first-class signals.
+- **Anti-Fluff, Not Anti-Vendor:** Cuts out vague teasers, funding-only PR, clickbait listicles, and superficial wrappers while surfacing concrete shipped capabilities.
+- **7-Day Event Deduplication:** Collapses multi-outlet coverage of the same launch (official blog + HackerNews + engineering blogs) into **1 canonical story**, keeping the official link primary and using coverage breadth as a corroboration signal.
+- **Pluggable Topic Profiles:** Switch or add subjects (e.g., `ai-sdlc`, `cloud-platform`, `finops`) purely via YAML configuration—zero core code changes required.
+- **Zero-Container Footprint:** Persists state in a single local **SQLite** file (`data/pulse.db`) and runs on-demand via local **`agy` CLI** (or Gemini / OpenAI-compatible / Ollama / deterministic Mock providers).
+
+---
+
+## 🏛️ High-Level Architecture
+
+```mermaid
+flowchart TD
+    PROF["Topic Profile\n(profiles/ai-sdlc.yaml)"] --> ING
+
+    subgraph Ingestion ["1. Multi-Channel Ingestion (Last 7 Days / Delta)"]
+        ING["RSS / Atom / Changelogs / HN Algolia"]
+    end
+
+    subgraph Storage ["2. Zero-Container Persistence"]
+        DB[("SQLite\n(data/pulse.db)")]
+    end
+
+    subgraph Pipeline ["3. 3-Stage Editorial Pipeline"]
+        ING --> S1["Stage 1: Anti-Fluff Sieve\n(Drop teasers, clickbait, off-topic noise)"]
+        S1 --> S2["Stage 2: 7-Day Event Deduplicator\n(Collapse multi-outlet coverage -> 1 StoryCluster)"]
+        S2 --> S3["Stage 3: Editorial Substance Ranker\n(Concreteness + Impact + Novelty -> Top N)"]
+    end
+
+    ING -.-> DB
+    S2 -.-> DB
+    S3 -.-> DB
+
+    subgraph Delivery ["4. Briefing Delivery"]
+        S3 --> JSON["Static Bundle\n(web/public/pulse.json)"]
+        S3 --> MD["Weekly Markdown Digest\n(reports/YYYY-WXX.md)"]
+        JSON --> WEB["Briefing Reader Web UI\n(Weekly Archive + Top N Cards)"]
+    end
+```
+
+---
+
+## ⚡ Quickstart
+
+### Prerequisites
+- **Python 3.12+** managed via [`uv`](https://astral.sh/uv)
+- **Node.js 20+** (for the static briefing reader UI in `web/`, once scaffolded in Milestone 4)
+- Local **`agy` CLI** (default zero-cost LLM provider) or `GEMINI_API_KEY` / Ollama / `mock`
+
+### Setup & Verification
+```bash
+git clone https://github.com/cdr74/news-pulse.git
+cd news-pulse
+uv sync --all-extras --dev
+cp .env.example .env
+
+# Verify tooling & tests
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src tests
+uv run pytest -v
+```
+
+---
+
+## 📚 Documentation Index
+
+| Document | Purpose |
+| :--- | :--- |
+| **[System Architecture ADR (ADR-0000)](docs/adr/0000-overall-system-architecture.md)** | Macro topology, SQLite vs. Postgres rationale, failure modes, and scalability limits. |
+| **[System Design & Contracts](docs/design/architecture.md)** | Component boundaries, Pydantic v2 data schemas, SQLite tables, and `pulse.json` contract. |
+| **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
+| **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
+| **[Reference Profile: AI SDLC](profiles/ai-sdlc.yaml)** | Seed product blogs, changelogs, HN queries, and editorial rubric for AI SDLC news. |
+| **[Project Directives (AGENTS.md)](AGENTS.md)** | Two-phase protocol, local verification commands, and pre-commit documentation parity gate. |
+
+---
+
+## 🗺️ Roadmap Milestones
+
+- [ ] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(M1-T1 Scaffolding Complete)*
+- [ ] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, Changelogs, HN Algolia) & Stage 1 Anti-Fluff Sieve
+- [ ] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `mock`), 7-Day Event Deduplication & Editorial Ranker
+- [ ] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse ui`), Markdown Reports & Static Reader Web UI
+- [ ] **Milestone 5:** GitHub Pages Deployment, Multi-Profile Switching & Automated Releases
+
+---
+
+## 📄 License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
