@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-SCHEMA_VERSION: int = 2
+SCHEMA_VERSION: int = 3
 
 
 class DatabaseMigrationError(Exception):
@@ -134,9 +134,22 @@ _MIGRATION_V2: tuple[str, ...] = (
     "ALTER TABLE editorial_evaluations ADD COLUMN related_prior_week TEXT",
 )
 
+_MIGRATION_V3: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS profile_sync_state (
+        profile_id TEXT PRIMARY KEY,
+        last_sync_at TEXT NOT NULL,
+        last_iso_week TEXT NOT NULL,
+        last_mode TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
+)
+
 MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     (1, _MIGRATION_V1),
     (2, _MIGRATION_V2),
+    (3, _MIGRATION_V3),
 )
 
 

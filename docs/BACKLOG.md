@@ -85,7 +85,7 @@
 **Goal:** Adapt sync windows dynamically to actual run cadence and strengthen source coverage across Topic Profiles.
 
 ### Stories & Tasks
-- [ ] **M6-T1: Dynamic Lookback Timeframe Based on Last Run**
-  - Replace the fixed 7-day default lookback window with a dynamic timeframe anchored to the previous run (with appropriate first-run fallback and ADR specification).
+- [x] **M6-T1: Dynamic Lookback Timeframe Based on Last Run & User/Dev CLI Cleanup (ADR-0005)**
+  - Authored [ADR-0005](adr/0005-dynamic-lookback-init-sync-publish-workflow.md) and implemented SQLite migration v3 (`profile_sync_state`, `purge_profile`), `pulse init` (timeframe prompt + scoped topic sweep + multi-week chronological backfill), dynamic `pulse sync` (`last_sync_at - 2h` overlap, 30d cap, same-week accumulation & multi-week creation), safe Git auto-publish (`src/pulse/presentation/publisher.py`), and separated Usage vs. Development commands across CLI, `README.md`, and `docs/USER_GUIDE.md`.
 - [ ] **M6-T2: Deep Source Research & Profile Feed Curation**
   - Conduct a dedicated survey to identify and validate a stronger, higher-signal set of primary sources across `profiles/ai-sdlc.yaml` (and `profiles/appsec-pulse.yaml`) beyond the initial starter list.

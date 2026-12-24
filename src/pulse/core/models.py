@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -23,6 +23,7 @@ from pulse.core.urls import canonicalize_url, compute_cluster_id, compute_item_i
 SourceChannel = Literal["rss", "github_releases", "community"]
 LLMProviderName = Literal["agy", "gemini", "openai_compat", "ollama", "mock"]
 SyncStatus = Literal["ok", "error"]
+SyncMode = Literal["init", "sync"]
 EventStatus = Literal["new_event", "material_update", "rehash_or_commentary"]
 
 _PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -70,6 +71,38 @@ def iso_week_from_datetime(dt: datetime) -> str:
     normalized = _ensure_utc_datetime(dt)
     iso = normalized.isocalendar()
     return f"{iso.year:04d}-W{iso.week:02d}"
+
+
+def iso_week_bounds(iso_week: str) -> tuple[datetime, datetime]:
+    """Return ``(Monday 00:00:00 UTC, Sunday 23:59:59 UTC)`` for a validated ISO week."""
+    validated = validate_iso_week(iso_week)
+    year_str, week_str = validated.split("-W")
+    monday = date.fromisocalendar(int(year_str), int(week_str), 1)
+    sunday = date.fromisocalendar(int(year_str), int(week_str), 7)
+    start_dt = datetime(monday.year, monday.month, monday.day, 0, 0, 0, tzinfo=UTC)
+    end_dt = datetime(sunday.year, sunday.month, sunday.day, 23, 59, 59, tzinfo=UTC)
+    return start_dt, end_dt
+
+
+def iter_iso_weeks(start: datetime, end: datetime) -> list[str]:
+    """Return chronologically ordered unique UTC ISO weeks spanning ``[start, end]``."""
+    start_utc = _ensure_utc_datetime(start)
+    end_utc = _ensure_utc_datetime(end)
+    if end_utc < start_utc:
+        raise ValueError("end must be greater than or equal to start")
+
+    weeks: list[str] = []
+    seen: set[str] = set()
+    cursor = date(start_utc.year, start_utc.month, start_utc.day)
+    end_date = date(end_utc.year, end_utc.month, end_utc.day)
+    while cursor <= end_date:
+        iso = cursor.isocalendar()
+        week_str = f"{iso.year:04d}-W{iso.week:02d}"
+        if week_str not in seen:
+            seen.add(week_str)
+            weeks.append(week_str)
+        cursor += timedelta(days=1)
+    return weeks
 
 
 UtcDatetime = Annotated[datetime, AfterValidator(_ensure_utc_datetime)]
@@ -483,3 +516,15 @@ class SyncWatermark(BaseModel):
     items_fetched: int = Field(default=0, ge=0)
     last_status: SyncStatus = "ok"
     last_error: str | None = None
+
+
+class ProfileSyncState(BaseModel):
+    """Authoritative per-profile sync cursor for dynamic lookback windows."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    profile_id: str = Field(min_length=1)
+    last_sync_at: UtcDatetime
+    last_iso_week: IsoWeekStr
+    last_mode: SyncMode = "sync"
+    updated_at: UtcDatetime

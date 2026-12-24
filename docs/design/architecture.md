@@ -11,11 +11,11 @@
 ```text
 src/pulse/
 ├── core/            # Pure Pydantic v2 models (`models.py`), URL canonicalizer (`urls.py`), `PulseSettings` (`config.py`), YAML loader (`profiles.py`)
-├── db/              # Stdlib `sqlite3` persistence layer (`schema.py` v2 `PRAGMA user_version` migrations, `repository.py`)
+├── db/              # Stdlib `sqlite3` persistence layer (`schema.py` v3 `PRAGMA user_version` migrations, `repository.py`)
 ├── ingestion/       # Async collectors (`base.py`, `rss.py`, `github_releases.py`, `community.py`) + fault-isolated `orchestrator.py`
-├── pipeline/        # 3-stage editorial pipeline (`sieve.py`, `deduplicator.py`, `ranker.py`) + end-to-end `runner.py`
+├── pipeline/        # 3-stage editorial pipeline (`sieve.py`, `deduplicator.py`, `ranker.py`) + dynamic multi-week `runner.py`
 ├── providers/       # Pluggable LLMProvider adapters (`base.py`, `agy_cli.py`, `mock.py`, `gemini.py`, `openai_compat.py`, `factory.py`)
-└── presentation/    # Click + Rich CLI (`cli.py`), atomic JSON exporter (`exporter.py`), Jinja2 Markdown digest renderer (`markdown.py`)
+└── presentation/    # Click + Rich CLI (`cli.py`), atomic JSON exporter (`exporter.py`), Jinja2 Markdown renderer (`markdown.py`), safe Git publisher (`publisher.py`)
 ```
 
 ### Boundary Invariants
@@ -37,6 +37,7 @@ src/pulse/
 | `PriorBriefingItem` | Compact entry from the last 4 weeks of briefings for novelty memory | `iso_week`, `story_id`, `headline`, `summary`, `url`, `primary_source` |
 | `WeeklyBriefing` | Published Top-N weekly digest upserted per `(profile_id, iso_week)` | `profile_id`, `profile_name`, `iso_week`, `window_start`, `window_end`, `generated_at`, `total_ingested`, `total_passed_sieve`, `total_clusters`, `entries: list[BriefingEntry]` |
 | `SyncWatermark` | Per-`(profile_id, source_id)` ingestion watermark & status | `profile_id`, `source_id`, `last_synced_at`, `last_item_published_at`, `items_fetched`, `last_status`, `last_error` |
+| `ProfileSyncState` | Per-profile authoritative dynamic lookback cursor (ADR-0005) | `profile_id`, `last_sync_at`, `last_iso_week`, `last_mode` (`init` \| `sync`), `updated_at` |
 
 ---
 
@@ -56,9 +57,9 @@ src/pulse/
 
 ---
 
-## 5. SQLite Persistence Schema (`data/pulse.db` — Locked in ADR-0001 & ADR-0003)
+## 5. SQLite Persistence Schema (`data/pulse.db` — Locked in ADR-0001, ADR-0003 & ADR-0005)
 
-Managed via Python standard-library `sqlite3` (WAL mode, foreign keys enforced) and forward-only `PRAGMA user_version` migrations (`SCHEMA_VERSION = 2`):
+Managed via Python standard-library `sqlite3` (WAL mode, foreign keys enforced) and forward-only `PRAGMA user_version` migrations (`SCHEMA_VERSION = 3`):
 
 - `raw_items`: Deduplicated by `UNIQUE(profile_id, canonical_url)` with UTC timestamps, engagement counters, and preserved Stage 1 sieve columns.
 - `story_clusters`: Rolling weekly clusters keyed by deterministic `(profile_id, iso_week, canonical_url)` IDs with member item IDs and corroborating links.
@@ -66,6 +67,7 @@ Managed via Python standard-library `sqlite3` (WAL mode, foreign keys enforced) 
 - `weekly_briefings`: Upsertable weekly Top-N snapshots keyed by `(profile_id, iso_week)` (queried via `list_recent_briefings(..., limit_weeks=4)` to build 4-week novelty memory).
 - `published_story_urls`: Normalized index of canonical + corroborating URLs per `(profile_id, iso_week)` (FK cascade from `weekly_briefings`) supporting `iso_week < target_iso_week` cross-week URL suppression.
 - `sync_watermarks`: Per-`(profile_id, source_id)` last-synced timestamps, fetched counts, and health status.
+- `profile_sync_state`: Authoritative per-`profile_id` dynamic lookback cursor (`last_sync_at`, `last_iso_week`, `last_mode`) supporting `pulse init` scoped purges and dynamic multi-week `pulse sync` continuation.
 
 ---
 

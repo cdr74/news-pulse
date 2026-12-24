@@ -60,23 +60,34 @@ flowchart TD
 
 ### Prerequisites
 - **Python 3.12+** managed via [`uv`](https://astral.sh/uv)
-- **Node.js 20+** (for the static Editorial Briefing Reader UI in `web/`)
-- Local **`agy` CLI** (default zero-cost LLM provider) or `GEMINI_API_KEY` / Ollama / `mock`
+- Local **`agy` CLI** (default zero-cost LLM provider; optional `GEMINI_API_KEY` / Ollama / `mock`)
+- **Node.js 20+** *(only needed for local frontend development & preview)*
 
-### Setup & Verification
+### Usage (Operator Workflow)
+```bash
+# 1. Inspect available Topic Profiles and last sync timestamps
+uv run pulse profiles
+
+# 2. Initial load: prompts for timeframe, sweeps prior topic data, backfills ISO weeks & publishes
+uv run pulse init --profile ai-sdlc
+
+# 3. Ongoing sync: dynamically continues from last sync/init & publishes to GitHub Pages
+uv run pulse sync --profile ai-sdlc
+```
+Published briefings are live at **[https://cdr74.github.io/news-pulse/](https://cdr74.github.io/news-pulse/)**.
+
+### Development & Local Preview
 ```bash
 git clone https://github.com/cdr74/news-pulse.git
 cd news-pulse
 uv sync --all-extras --dev
 cp .env.example .env
 
-# Run weekly briefing sync & launch the Briefing Reader UI
-uv run pulse profiles
-uv run pulse sync --profile ai-sdlc
+# Local Briefing Reader preview (dev-only)
 cd web && npm ci && npm run build && cd ..
 uv run pulse ui
 
-# Verify tooling & offline test suite
+# Verification & CI parity checks
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src tests
@@ -94,6 +105,7 @@ uv run pytest -v
 | **[Ingestion & Anti-Fluff Sieve ADR (ADR-0002)](docs/adr/0002-multi-channel-ingestion-and-anti-fluff-sieve.md)** | Stdlib XML RSS/Atom, GitHub Releases REST, HN Algolia multi-query collectors, fault-isolated orchestration, and Stage 1 deterministic sieve. |
 | **[3-Layer Deduplication, Providers & Ranker ADR (ADR-0003)](docs/adr/0003-event-deduplication-llm-providers-and-editorial-ranker.md)** | Layer 1 hybrid deduplication, 4-week novelty memory, hardened `agy` CLI & API providers, Editor-in-Chief curation pass, and soft diversity ranking. |
 | **[CLI, Exports & Briefing Reader UI ADR (ADR-0004)](docs/adr/0004-cli-exports-and-static-briefing-reader-ui.md)** | End-to-end `pulse` CLI, atomic `pulse.json` archive export, Jinja2 Markdown digests, and Editorial Briefing Reader SPA (`web/`). |
+| **[Dynamic Lookback, Init & Auto-Publish ADR (ADR-0005)](docs/adr/0005-dynamic-lookback-init-sync-publish-workflow.md)** | Dynamic lookback cursors (`profile_sync_state`), multi-week ISO bucketing, profile-scoped `pulse init`, safe Git Pages publishing, and User/Dev CLI separation. |
 | **[System Design & Contracts](docs/design/architecture.md)** | Component boundaries, Pydantic v2 data schemas, SQLite tables, and `pulse.json` contract. |
 | **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
 | **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
@@ -109,7 +121,8 @@ uv run pytest -v
 - [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete)*
 - [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete)*
 - [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete)*
-- [x] **Milestone 5:** GitHub Pages Deployment (`https://cdr74.github.io/news-pulse/`), Multi-Profile Switching & Automated Releases *(Complete — 53 tests passing, CI/Pages/Release Please verified)*
+- [x] **Milestone 5:** GitHub Pages Deployment (`https://cdr74.github.io/news-pulse/`), Multi-Profile Switching & Automated Releases *(Complete)*
+- [ ] **Milestone 6:** Dynamic Lookback (`pulse init` / `pulse sync` + Auto-Publish) & Curated Source Expansion *(M6-T1 Complete — 60 tests passing; M6-T2 Pending)*
 
 ---
 

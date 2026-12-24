@@ -458,7 +458,7 @@ def test_migration_v1_to_v2_preserves_existing_rows_and_lists_recent_briefings(
         conn.close()
 
     with PulseRepository(db_path) as repo:
-        assert repo.schema_version() == SCHEMA_VERSION == 2
+        assert repo.schema_version() == SCHEMA_VERSION == 3
         migrated_eval = repo.get_evaluation("legacy-cluster-1", "legacy-rubric")
         assert migrated_eval is not None
         assert migrated_eval.event_status == "new_event"
@@ -508,3 +508,120 @@ def test_migration_v1_to_v2_preserves_existing_rows_and_lists_recent_briefings(
         assert key_a == key_b
         assert key_a != key_diff_rubric
         assert key_a != key_diff_mem
+
+
+def test_profile_sync_state_and_scoped_purge_preserves_other_profiles(tmp_path: Path) -> None:
+    from pulse.core.models import ProfileSyncState
+
+    db_path = tmp_path / "pulse.db"
+    now = _utc(2026, 12, 24, 9)
+
+    def _seed_profile(repo: PulseRepository, pid: str) -> None:
+        item = RawNewsItem(
+            profile_id=pid,
+            source_id="src-1",
+            source_name="Source 1",
+            source_channel="rss",
+            canonical_url=f"https://{pid}.example.com/post-1",
+            title=f"Launch for {pid}",
+            published_at=now,
+            fetched_at=now,
+        )
+        repo.upsert_raw_items([item])
+        cluster = StoryCluster(
+            profile_id=pid,
+            iso_week="2026-W52",
+            canonical_url=item.canonical_url,
+            canonical_title=item.title,
+            primary_source_id="src-1",
+            primary_source_name="Source 1",
+            published_at=now,
+            member_item_ids=[item.id],
+        )
+        repo.upsert_story_clusters([cluster])
+        repo.upsert_evaluation(
+            EditorialEvaluation(
+                story_id=cluster.id,
+                rubric_hash="rh1",
+                provider_name="mock",
+                headline=item.title,
+                summary="Summary",
+                why_it_matters="Matters",
+                category="General",
+                concreteness_score=0.9,
+                impact_score=0.8,
+                novelty_score=0.8,
+                composite_score=0.84,
+                evaluated_at=now,
+            )
+        )
+        repo.save_weekly_briefing(
+            WeeklyBriefing(
+                profile_id=pid,
+                profile_name=pid,
+                iso_week="2026-W52",
+                window_start=now - timedelta(days=7),
+                window_end=now,
+                generated_at=now,
+                total_ingested=1,
+                total_passed_sieve=1,
+                total_clusters=1,
+                entries=[
+                    BriefingEntry(
+                        rank=1,
+                        story_id=cluster.id,
+                        headline=item.title,
+                        summary="Summary",
+                        why_it_matters="Matters",
+                        category="General",
+                        substance_score=0.84,
+                        outlet_count=1,
+                        primary_source="Source 1",
+                        url=item.canonical_url,
+                        published_at=now,
+                    )
+                ],
+            )
+        )
+        repo.upsert_watermark(
+            SyncWatermark(
+                profile_id=pid,
+                source_id="src-1",
+                last_synced_at=now,
+                items_fetched=1,
+                last_status="ok",
+            )
+        )
+        repo.upsert_profile_sync_state(
+            ProfileSyncState(
+                profile_id=pid,
+                last_sync_at=now,
+                last_iso_week="2026-W52",
+                last_mode="init",
+                updated_at=now,
+            )
+        )
+
+    with PulseRepository(db_path) as repo:
+        _seed_profile(repo, "ai-sdlc")
+        _seed_profile(repo, "appsec-pulse")
+
+        assert repo.has_profile_data("ai-sdlc") is True
+        state = repo.get_profile_sync_state("ai-sdlc")
+        assert state is not None
+        assert state.last_mode == "init"
+        assert state.last_sync_at == now
+
+        deleted = repo.purge_profile("ai-sdlc")
+        assert deleted >= 5
+        assert repo.has_profile_data("ai-sdlc") is False
+        assert repo.get_profile_sync_state("ai-sdlc") is None
+        assert repo.list_weekly_briefings("ai-sdlc") == []
+        assert repo.list_story_clusters("ai-sdlc", "2026-W52") == []
+        assert repo.list_watermarks("ai-sdlc") == []
+
+        # Second profile remains completely untouched
+        assert repo.has_profile_data("appsec-pulse") is True
+        assert repo.get_profile_sync_state("appsec-pulse") is not None
+        assert len(repo.list_weekly_briefings("appsec-pulse")) == 1
+        assert len(repo.list_story_clusters("appsec-pulse", "2026-W52")) == 1

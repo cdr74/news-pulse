@@ -17,11 +17,13 @@ from pulse.core.models import (
     EngagementMetrics,
     EventStatus,
     LLMProviderName,
+    ProfileSyncState,
     RawNewsItem,
     RelatedLink,
     SieveResult,
     SourceChannel,
     StoryCluster,
+    SyncMode,
     SyncStatus,
     SyncWatermark,
     WeeklyBriefing,
@@ -721,3 +723,80 @@ class PulseRepository:
             last_status=cast(SyncStatus, str(row["last_status"])),
             last_error=str(row["last_error"]) if row["last_error"] is not None else None,
         )
+
+    # ------------------------------------------------------------------
+    # Profile-Level Dynamic Sync State & Profile-Scoped Purge (v3)
+    # ------------------------------------------------------------------
+
+    def upsert_profile_sync_state(self, state: ProfileSyncState) -> None:
+        """Persist or advance the authoritative per-profile sync cursor."""
+        sql = """
+            INSERT INTO profile_sync_state (
+                profile_id, last_sync_at, last_iso_week, last_mode, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(profile_id) DO UPDATE SET
+                last_sync_at = excluded.last_sync_at,
+                last_iso_week = excluded.last_iso_week,
+                last_mode = excluded.last_mode,
+                updated_at = excluded.updated_at
+        """
+        with self._transaction() as conn:
+            conn.execute(
+                sql,
+                (
+                    state.profile_id,
+                    format_utc_iso(state.last_sync_at),
+                    state.last_iso_week,
+                    state.last_mode,
+                    format_utc_iso(state.updated_at),
+                ),
+            )
+
+    def get_profile_sync_state(self, profile_id: str) -> ProfileSyncState | None:
+        """Return the last recorded sync cursor for ``profile_id``, or ``None``."""
+        row = (
+            self._require_conn()
+            .execute(
+                "SELECT * FROM profile_sync_state WHERE profile_id = ?",
+                (profile_id,),
+            )
+            .fetchone()
+        )
+        if row is None:
+            return None
+        return ProfileSyncState(
+            profile_id=str(row["profile_id"]),
+            last_sync_at=parse_utc_iso(str(row["last_sync_at"])),
+            last_iso_week=str(row["last_iso_week"]),
+            last_mode=cast(SyncMode, str(row["last_mode"])),
+            updated_at=parse_utc_iso(str(row["updated_at"])),
+        )
+
+    def has_profile_data(self, profile_id: str) -> bool:
+        """Return True if SQLite holds any raw items, briefings, or sync state for ``profile_id``."""
+        conn = self._require_conn()
+        for table in ("raw_items", "weekly_briefings", "profile_sync_state"):
+            row = conn.execute(
+                f"SELECT 1 FROM {table} WHERE profile_id = ? LIMIT 1",
+                (profile_id,),
+            ).fetchone()
+            if row is not None:
+                return True
+        return False
+
+    def purge_profile(self, profile_id: str) -> int:
+        """Atomically delete all persisted rows for ``profile_id`` without affecting other profiles."""
+        deleted = 0
+        with self._transaction() as conn:
+            # FK cascades clear editorial_evaluations and published_story_urls automatically
+            for table in (
+                "story_clusters",
+                "weekly_briefings",
+                "raw_items",
+                "sync_watermarks",
+                "profile_sync_state",
+            ):
+                cursor = conn.execute(f"DELETE FROM {table} WHERE profile_id = ?", (profile_id,))
+                deleted += max(0, cursor.rowcount)
+        return deleted

@@ -199,7 +199,7 @@ def test_cli_profiles_export_and_digest_commands(
     # 2. `pulse digest` fails cleanly when no briefings exist yet
     res_missing = runner.invoke(main, ["digest", "--profile", "test-pulse"])
     assert res_missing.exit_code != 0
-    assert "Run `pulse sync` first" in res_missing.output
+    assert "pulse init" in res_missing.output
 
     # 3. Seed a briefing in SQLite and verify `pulse export` + `pulse digest`
     from pulse.core.models import BriefingEntry, WeeklyBriefing
