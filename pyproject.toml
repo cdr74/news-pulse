@@ -1,6 +1,6 @@
 [project]
 name = "news-pulse"
-version = "0.1.0"
+version = "0.2.0"
 description = "Subject-agnostic weekly product and practitioner news briefing engine with anti-fluff filtering and event deduplication"
 readme = "README.md"
 requires-python = ">=3.12"
