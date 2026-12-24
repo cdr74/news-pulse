@@ -45,12 +45,13 @@ In real operator usage, three refinements are needed:
     - Writes `reports/<profile>-<iso_week>.md` for every created/updated week and exports the full multi-week archive to `web/public/pulse.json`.
 - **Rationale:** Preserves the clean `2026-WXX` UI archive experience while handling both rapid multi-runs within a week and multi-week backfills seamlessly without losing earlier stories or breaking cross-week novelty memory.
 
-### 3. Profile-Scoped `pulse init` (Initial Load & Clean-Slate Sweep)
-- **Decision:** Add `pulse init --profile <id>` as the dedicated operator initialization command:
-  1. Prompts interactively for lookback days (default `7`) unless `--days` or `--since` is provided.
-  2. Checks `repo.has_profile_data(profile_id)` and existing `reports/<profile>-*.md`; if pre-existing data exists and `--yes` is not passed, prompts for explicit confirmation before sweeping.
-  3. Calls `repo.purge_profile(profile_id)` (atomically deleting all rows for `profile_id` across `story_clusters` [cascading `editorial_evaluations`], `weekly_briefings` [cascading `published_story_urls`], `raw_items`, `sync_watermarks`, and `profile_sync_state`—leaving **all other profiles untouched**) and deletes matching `reports/<profile>-*.md`.
-  4. Runs the dynamic multi-week pipeline over `[ingest_since .. now]`, records `profile_sync_state(last_mode='init')`, exports `web/public/pulse.json` + Markdown digests, and triggers safe auto-publish (unless `--no-publish` or `--mock`).
+### 3. Profile-Scoped `pulse init` & All-Profiles Default
+- **Decision:** When `--profile` is omitted, `pulse init` targets **all** configured profiles in `profiles/*.yaml` (and `pulse sync` targets **all** initialized profiles, warning cleanly on any uninitialized profile), publishing all updated profiles together in a single atomic commit. Passing `--profile <id>` (repeatable) scopes the run strictly to the specified profile(s).
+- **`pulse init` Sequence:**
+  1. Prompts interactively once for lookback days (default `7`) unless `--days` or `--since` is provided.
+  2. Checks `repo.has_profile_data(profile_id)` and existing `reports/<profile>-*.md` across targeted profiles; if pre-existing data exists and `--yes` is not passed, prompts for explicit confirmation before sweeping.
+  3. Calls `repo.purge_profile(profile_id)` (atomically deleting all rows for each targeted profile across `story_clusters`, `weekly_briefings`, `raw_items`, `sync_watermarks`, and `profile_sync_state`—leaving **untargeted profiles untouched**) and deletes matching `reports/<profile>-*.md`.
+  4. Runs the dynamic multi-week pipeline over `[ingest_since .. now]`, records `profile_sync_state(last_mode='init')`, exports `web/public/pulse.json` + Markdown digests, and triggers a single safe auto-publish commit (unless `--no-publish` or `--mock`).
 
 ### 4. Safe Auto-Publish to GitHub Pages (`src/pulse/presentation/publisher.py`)
 - **Decision:** Both `pulse init` and `pulse sync` auto-publish by default (`--no-publish` to keep local; automatically skipped when `--mock` or `--no-export` is active):
@@ -62,8 +63,8 @@ In real operator usage, three refinements are needed:
 ### 5. Clean User vs. Developer CLI & Documentation Separation
 - **Decision:** Separate **Usage** from **Development** across [`README.md`](../../README.md), [`docs/USER_GUIDE.md`](../USER_GUIDE.md), and CLI help text:
   - **Operator Usage Commands:**
-    - `uv run pulse init --profile <id>` — Initial load (prompts timeframe, sweeps existing topic content, backfills weeks, publishes page).
-    - `uv run pulse sync --profile <id>` — Incremental sync (continues dynamically from last sync/init, adds to current week or creates new weeks, publishes page).
+    - `uv run pulse init [--profile <id>]` — Initial load (all profiles by default; prompts timeframe, sweeps existing topic content, backfills weeks, publishes page in 1 commit).
+    - `uv run pulse sync [--profile <id>]` — Incremental sync (all initialized profiles by default; continues dynamically from last sync/init, adds to current week or creates new weeks, publishes page in 1 commit).
     - `uv run pulse profiles` — Lists and validates configured Topic Profiles.
   - **Developer Commands:**
     - Setup & quality gates: `uv sync --all-extras --dev`, `ruff`, `mypy`, `pytest`, `cd web && npm ci && npm run build`.

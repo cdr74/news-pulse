@@ -111,3 +111,26 @@ def test_publisher_aborts_safely_when_unrelated_files_are_dirty(tmp_path: Path) 
     # Zero commits created or pushed
     assert _git(["rev-parse", "HEAD"], cwd=work_dir) == before_sha
     assert _git(["rev-parse", "main"], cwd=bare_remote) == before_sha
+
+
+def test_publisher_supports_multi_profile_single_atomic_commit(tmp_path: Path) -> None:
+    work_dir, bare_remote = _init_temp_repo_with_remote(tmp_path)
+    export_path = work_dir / "web" / "public" / "pulse.json"
+    reports_dir = work_dir / "reports"
+
+    (reports_dir / "ai-sdlc-2026-W52.md").write_text("# AI SDLC W52\n", encoding="utf-8")
+    (reports_dir / "appsec-pulse-2026-W52.md").write_text("# AppSec W52\n", encoding="utf-8")
+    export_path.write_text('{"profiles": ["ai-sdlc", "appsec-pulse"]}\n', encoding="utf-8")
+
+    result = publish_briefing_artifacts(
+        repo_root=work_dir,
+        profile_ids=["ai-sdlc", "appsec-pulse"],
+        mode="sync",
+        iso_weeks=["2026-W52", "2026-W52"],
+        export_path=export_path,
+        reports_dir=reports_dir,
+    )
+    assert result.published is True
+    assert result.message == "chore(briefing): publish ai-sdlc, appsec-pulse (2026-W52)"
+    assert _git(["status", "--porcelain"], cwd=work_dir) == ""
+    assert _git(["log", "-n", "1", "--pretty=%s", "main"], cwd=bare_remote) == result.message

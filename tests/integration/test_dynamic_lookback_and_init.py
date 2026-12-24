@@ -253,19 +253,118 @@ async def test_same_week_dynamic_sync_accumulates_into_current_week_with_cache_h
         assert all_weeks == ["2027-W01", "2026-W53", "2026-W52"]
 
 
-def test_cli_sync_fails_before_init_and_init_prompts_cleanly(
+def test_cli_sync_fails_before_init_and_defaults_to_all_profiles(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    from pulse.core.models import ProfileSyncState
+    from pulse.ingestion.base import IngestionBatch
+    from pulse.pipeline.ranker import RankingResult
+    from pulse.pipeline.runner import SyncRunSummary, WeekRunResult
+
     profiles_dir = tmp_path / "profiles"
     _write_profile(profiles_dir)
+    # Write a second profile to prove all-profiles default
+    (profiles_dir / "second-pulse.yaml").write_text(
+        (profiles_dir / "test-pulse.yaml")
+        .read_text(encoding="utf-8")
+        .replace('id: "test-pulse"', 'id: "second-pulse"')
+        .replace('name: "Test Dynamic Pulse"', 'name: "Second Dynamic Pulse"'),
+        encoding="utf-8",
+    )
+
+    db_path = tmp_path / "data" / "pulse.db"
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("PULSE_DB_PATH", str(tmp_path / "data" / "pulse.db"))
+    monkeypatch.setenv("PULSE_DB_PATH", str(db_path))
     monkeypatch.setenv("PULSE_PROFILES_DIR", str(profiles_dir))
     monkeypatch.setenv("PULSE_EXPORT_PATH", str(tmp_path / "web" / "public" / "pulse.json"))
     monkeypatch.setenv("PULSE_REPORTS_DIR", str(tmp_path / "reports"))
-    monkeypatch.setenv("PULSE_DEFAULT_PROFILE", "test-pulse")
 
     runner = CliRunner()
-    res_uninit = runner.invoke(main, ["sync", "--profile", "test-pulse", "--mock"])
+
+    # 1. `pulse sync` with no initialized profiles fails cleanly
+    res_uninit = runner.invoke(main, ["sync", "--mock"])
     assert res_uninit.exit_code != 0
     assert "pulse init" in res_uninit.output
+
+    # 2. `pulse init --days 7 --yes --mock` without --profile initializes BOTH profiles
+    now = datetime(2026, 12, 24, 10, 0, 0, tzinfo=UTC)
+    called_inits: list[str] = []
+    called_syncs: list[str] = []
+
+    from pulse.core.models import WeeklyBriefing
+    from pulse.core.profiles import load_profile
+
+    def _fake_summary(pid: str, mode: str) -> SyncRunSummary:
+        prof = load_profile(pid, profiles_dir)
+        briefing = WeeklyBriefing(
+            profile_id=pid,
+            profile_name=prof.name,
+            iso_week="2026-W52",
+            window_start=now,
+            window_end=now,
+            generated_at=now,
+            total_ingested=0,
+            total_passed_sieve=0,
+            total_clusters=0,
+            entries=[],
+        )
+        ranking = RankingResult(briefing=briefing, effective_cache_key="abc")
+        week_res = WeekRunResult(
+            iso_week="2026-W52",
+            window_start=now,
+            window_end=now,
+            sieve_results=[],
+            clusters=[],
+            ranking=ranking,
+        )
+        return SyncRunSummary(
+            profile=prof,
+            mode="init" if mode == "init" else "sync",
+            iso_week="2026-W52",
+            window_start=now,
+            window_end=now,
+            ingestion=IngestionBatch(
+                profile_id=pid, fetched_at=now, items=[], outcomes=[], watermarks=[]
+            ),
+            sieve_results=[],
+            clusters=[],
+            ranking=ranking,
+            weeks=[week_res],
+        )
+
+    async def fake_run_init(self: PulsePipelineRunner, **kwargs: object) -> SyncRunSummary:
+        del self
+        pid = str(kwargs["profile_id"])
+        called_inits.append(pid)
+        return _fake_summary(pid, "init")
+
+    async def fake_run_sync(self: PulsePipelineRunner, **kwargs: object) -> SyncRunSummary:
+        del self
+        pid = str(kwargs["profile_id"])
+        called_syncs.append(pid)
+        return _fake_summary(pid, "sync")
+
+    monkeypatch.setattr(PulsePipelineRunner, "run_init", fake_run_init)
+    monkeypatch.setattr(PulsePipelineRunner, "run_sync", fake_run_sync)
+
+    res_init_all = runner.invoke(main, ["init", "--days", "7", "--yes", "--mock"])
+    assert res_init_all.exit_code == 0, res_init_all.output
+    assert called_inits == ["second-pulse", "test-pulse"]
+
+    # 3. If only `test-pulse` has sync state, `pulse sync --mock` syncs it & warns on `second-pulse`
+    with PulseRepository(db_path) as repo:
+        repo.upsert_profile_sync_state(
+            ProfileSyncState(
+                profile_id="test-pulse",
+                last_sync_at=now,
+                last_iso_week="2026-W52",
+                last_mode="init",
+                updated_at=now,
+            )
+        )
+
+    res_sync_all = runner.invoke(main, ["sync", "--mock"])
+    assert res_sync_all.exit_code == 0, res_sync_all.output
+    assert called_syncs == ["test-pulse"]
+    assert "Skipped uninitialized profile(s)" in res_sync_all.output
+    assert "second-pulse" in res_sync_all.output

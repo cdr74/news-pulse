@@ -68,11 +68,11 @@ flowchart TD
 # 1. Inspect available Topic Profiles and last sync timestamps
 uv run pulse profiles
 
-# 2. Initial load: prompts for timeframe, sweeps prior topic data, backfills ISO weeks & publishes
-uv run pulse init --profile ai-sdlc
+# 2. Initial load: initializes ALL profiles in profiles/*.yaml (add --profile <id> for one)
+uv run pulse init
 
-# 3. Ongoing sync: dynamically continues from last sync/init & publishes to GitHub Pages
-uv run pulse sync --profile ai-sdlc
+# 3. Ongoing sync: dynamically updates ALL initialized profiles & publishes to GitHub Pages
+uv run pulse sync
 ```
 Published briefings are live at **[https://cdr74.github.io/news-pulse/](https://cdr74.github.io/news-pulse/)**.
 
@@ -123,7 +123,7 @@ uv run pytest -v
 - [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete)*
 - [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete)*
 - [x] **Milestone 5:** GitHub Pages Deployment (`https://cdr74.github.io/news-pulse/`), Multi-Profile Switching & Automated Releases *(Complete)*
-- [x] **Milestone 6:** Dynamic Lookback (`pulse init` / `pulse sync` + Auto-Publish) & Curated Source Expansion *(ADR-0005 & ADR-0006 Complete — 62 tests passing)*
+- [x] **Milestone 6:** Dynamic Lookback (`pulse init` / `pulse sync` + Auto-Publish) & Curated Source Expansion *(ADR-0005 & ADR-0006 Complete — 63 tests passing)*
 
 ---
 

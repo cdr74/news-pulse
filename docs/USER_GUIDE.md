@@ -8,8 +8,8 @@ Daily and weekly operation requires only two core commands—**initial load** (`
 
 | Workflow | Command | What It Does |
 | :--- | :--- | :--- |
-| **Initial Load (Fresh Topic)** | `uv run pulse init --profile ai-sdlc` | Prompts for lookback timeframe (e.g. `7`, `14`, or `30` days), confirms sweeping any pre-existing data for that profile, backfills all spanned ISO weeks chronologically, and publishes the page. *(Non-interactive flags: `--days 14 --yes`, `--since YYYY-MM-DD`, `--no-publish`.)* |
-| **Incremental Sync & Publish** | `uv run pulse sync --profile ai-sdlc` | Continues dynamically from your last `init` or `sync` timestamp (with a 2-hour overlap buffer, capped at 30 days), adds newly arrived stories to the current ISO week (reusing cached evaluations) or creates new ISO weeks across multi-week gaps, and publishes the page. *(Optional overrides: `--days N`, `--since YYYY-MM-DD`, `--no-publish`.)* |
+| **Initial Load (All Topics)** | `uv run pulse init` | Prompts once for lookback timeframe (e.g. `7`, `14`, or `30` days), confirms sweeping any pre-existing data, backfills all spanned ISO weeks for **every** profile in `profiles/*.yaml`, and publishes in one commit. *(Target one topic: `--profile ai-sdlc`; non-interactive: `--days 14 --yes`, `--since YYYY-MM-DD`, `--no-publish`.)* |
+| **Incremental Sync & Publish** | `uv run pulse sync` | Continues dynamically from each initialized profile's last `init` or `sync` timestamp (2-hour overlap buffer, 30-day cap), adds newly arrived stories to the current ISO week (reusing cached evaluations) or creates new ISO weeks across multi-week gaps, and publishes all updated topics in one commit. *(Target one topic: `--profile ai-sdlc`; overrides: `--days N`, `--since YYYY-MM-DD`, `--no-publish`.)* |
 | **List Topic Profiles** | `uv run pulse profiles` | Lists and validates all `profiles/*.yaml` configurations along with each profile's last sync timestamp. |
 
 ### How Dynamic Lookback & Publishing Work

@@ -53,7 +53,8 @@ def _parse_porcelain_paths(output: str) -> list[str]:
 def publish_briefing_artifacts(
     *,
     repo_root: Path,
-    profile_id: str,
+    profile_id: str | None = None,
+    profile_ids: Sequence[str] = (),
     mode: SyncMode,
     iso_weeks: Sequence[str],
     export_path: Path,
@@ -62,8 +63,16 @@ def publish_briefing_artifacts(
 ) -> PublishResult:
     """Safely commit and push ONLY ``pulse.json`` and ``reports/<profile>-*.md``.
 
+    Accepts a single ``profile_id`` or multiple ``profile_ids`` for one atomic commit.
     Aborts without mutating git history if any unrelated files are modified or staged.
     """
+    resolved_profiles: list[str] = []
+    for pid in ([profile_id] if profile_id else []) + list(profile_ids):
+        if pid and pid not in resolved_profiles:
+            resolved_profiles.append(pid)
+    if not resolved_profiles:
+        raise PublishError("At least one profile_id is required to publish briefing artifacts.")
+
     top_res = _run_git(["rev-parse", "--show-toplevel"], cwd=repo_root)
     if top_res.returncode != 0:
         raise PublishError(
@@ -86,7 +95,9 @@ def publish_briefing_artifacts(
             f"Export or reports path is outside the git repository ({git_root}): {exc}"
         ) from exc
 
-    allowed_report_prefix = f"{reports_rel}/{profile_id}-" if reports_rel else f"{profile_id}-"
+    allowed_report_prefixes = tuple(
+        f"{reports_rel}/{pid}-" if reports_rel else f"{pid}-" for pid in resolved_profiles
+    )
 
     status_res = _run_git(["status", "--porcelain=v1", "-uall"], cwd=git_root)
     if status_res.returncode != 0:
@@ -101,8 +112,10 @@ def publish_briefing_artifacts(
         )
 
     def _is_allowed(rel_path: str) -> bool:
-        return rel_path == allowed_export or (
-            rel_path.startswith(allowed_report_prefix) and rel_path.endswith(".md")
+        if rel_path == allowed_export:
+            return True
+        return rel_path.endswith(".md") and any(
+            rel_path.startswith(prefix) for prefix in allowed_report_prefixes
         )
 
     blocking = sorted({path for path in dirty_paths if not _is_allowed(path)})
@@ -128,8 +141,10 @@ def publish_briefing_artifacts(
         )
 
     action = "initialize" if mode == "init" else "publish"
-    weeks_label = ", ".join(iso_weeks) if iso_weeks else "briefing"
-    commit_msg = f"chore(briefing): {action} {profile_id} ({weeks_label})"
+    profiles_label = ", ".join(resolved_profiles)
+    unique_weeks = list(dict.fromkeys(iso_weeks))
+    weeks_label = ", ".join(unique_weeks) if unique_weeks else "briefing"
+    commit_msg = f"chore(briefing): {action} {profiles_label} ({weeks_label})"
 
     commit_res = _run_git(["commit", "-m", commit_msg], cwd=git_root)
     if commit_res.returncode != 0:

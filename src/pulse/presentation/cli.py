@@ -7,6 +7,7 @@ import functools
 import http.server
 import shutil
 import subprocess
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -17,7 +18,7 @@ from rich.table import Table
 
 from pulse import __version__
 from pulse.core.config import PulseSettings
-from pulse.core.models import LLMProviderName, validate_iso_week
+from pulse.core.models import LLMProviderName, TopicProfile, validate_iso_week
 from pulse.core.profiles import ProfileLoadError, discover_profiles, load_profile
 from pulse.db.repository import PulseRepository
 from pulse.pipeline.runner import (
@@ -59,10 +60,25 @@ def _parse_since_option(raw: str | None) -> datetime | None:
     return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
+def _resolve_target_profiles(
+    settings: PulseSettings,
+    requested_ids: Sequence[str],
+) -> list[TopicProfile]:
+    if requested_ids:
+        unique_ids = list(dict.fromkeys(requested_ids))
+        return [load_profile(pid, settings.pulse_profiles_dir) for pid in unique_ids]
+    profiles = discover_profiles(settings.pulse_profiles_dir)
+    if not profiles:
+        raise ProfileLoadError(
+            f"No Topic Profiles found in {settings.pulse_profiles_dir}",
+            path=settings.pulse_profiles_dir,
+        )
+    return profiles
+
+
 def _render_run_summary(
     console: Console,
     summary: SyncRunSummary,
-    publish_result: PublishResult | None,
 ) -> None:
     verb = "Initial load" if summary.mode == "init" else "Sync"
     weeks_label = ", ".join(w.iso_week for w in summary.weeks)
@@ -112,7 +128,12 @@ def _render_run_summary(
             )
 
     if summary.ranking.briefing.entries:
-        table = Table(title=f"Top {len(summary.ranking.briefing.entries)} — {summary.iso_week}")
+        table = Table(
+            title=(
+                f"{summary.profile.name} — Top {len(summary.ranking.briefing.entries)} "
+                f"({summary.iso_week})"
+            )
+        )
         table.add_column("#", justify="right", style="cyan", no_wrap=True)
         table.add_column("Headline", style="bold")
         table.add_column("Category", style="magenta")
@@ -133,14 +154,17 @@ def _render_run_summary(
     for digest_file in summary.digest_paths:
         console.print(f"  Markdown digest: [cyan]{digest_file}[/cyan]")
 
-    if publish_result is not None:
-        if publish_result.published:
-            console.print(
-                f"  [bold green]Published:[/bold green] {publish_result.commit_sha} → "
-                f"origin/{publish_result.branch} ({publish_result.message})"
-            )
-        else:
-            console.print(f"  [dim]Publish skipped:[/dim] {publish_result.message}")
+
+def _render_publish_result(console: Console, publish_result: PublishResult | None) -> None:
+    if publish_result is None:
+        return
+    if publish_result.published:
+        console.print(
+            f"[bold green]Published:[/bold green] {publish_result.commit_sha} → "
+            f"origin/{publish_result.branch} ({publish_result.message})"
+        )
+    else:
+        console.print(f"[dim]Publish skipped:[/dim] {publish_result.message}")
 
 
 @click.group()
@@ -150,8 +174,8 @@ def main() -> None:
 
     \b
     Usage commands:
-      init      Initial load: choose timeframe, sweep existing topic data, sync & publish
-      sync      Incremental sync: continue dynamically from last sync/init & publish
+      init      Initial load: choose timeframe, sweep topic data, sync & publish (all profiles by default)
+      sync      Incremental sync: continue dynamically from last sync/init & publish (all initialized profiles by default)
       profiles  List and validate configured Topic Profiles
 
     \b
@@ -209,7 +233,12 @@ def profiles_cmd() -> None:
 
 
 @main.command("init")
-@click.option("--profile", "profile_id", default=None, help="Topic Profile ID (e.g. ai-sdlc).")
+@click.option(
+    "--profile",
+    "profile_ids",
+    multiple=True,
+    help="Target Topic Profile ID (repeatable; defaults to ALL profiles in profiles/*.yaml).",
+)
 @click.option(
     "--days",
     type=click.IntRange(1, MAX_INIT_LOOKBACK_DAYS),
@@ -234,7 +263,7 @@ def profiles_cmd() -> None:
 @click.option("--no-publish", is_flag=True, help="Do not auto-commit and push to GitHub Pages.")
 @click.option("--no-curation", is_flag=True, help="[dev] Skip Layer 3 Editor-in-Chief pass.")
 def init_cmd(
-    profile_id: str | None,
+    profile_ids: tuple[str, ...],
     days: int | None,
     since_raw: str | None,
     yes: bool,
@@ -250,33 +279,41 @@ def init_cmd(
 
     settings = PulseSettings()
     console = _console()
-    target_profile_id = profile_id or settings.pulse_default_profile
 
     try:
-        profile = load_profile(target_profile_id, settings.pulse_profiles_dir)
+        target_profiles = _resolve_target_profiles(settings, profile_ids)
     except ProfileLoadError as exc:
         raise click.ClickException(str(exc)) from exc
 
+    target_label = ", ".join(p.id for p in target_profiles)
     since_dt = _parse_since_option(since_raw)
     if days is None and since_dt is None:
+        default_days = target_profiles[0].lookback_days
         days = click.prompt(
-            f"Initial lookback timeframe in days for '{profile.id}' (1-{MAX_INIT_LOOKBACK_DAYS})",
+            f"Initial lookback timeframe in days for [{target_label}] (1-{MAX_INIT_LOOKBACK_DAYS})",
             type=click.IntRange(1, MAX_INIT_LOOKBACK_DAYS),
-            default=profile.lookback_days,
+            default=default_days,
         )
 
-    # Confirm before sweeping pre-existing data for this profile
+    # Confirm before sweeping pre-existing data for any targeted profile
+    profiles_with_data: list[str] = []
+    existing_report_count = 0
     with PulseRepository(settings.pulse_db_path) as repo:
-        has_db_data = repo.has_profile_data(profile.id)
-    existing_reports = (
-        list(settings.pulse_reports_dir.glob(f"{profile.id}-*.md"))
-        if settings.pulse_reports_dir.is_dir()
-        else []
-    )
-    if (has_db_data or existing_reports) and not yes:
+        for profile in target_profiles:
+            has_db = repo.has_profile_data(profile.id)
+            reports = (
+                list(settings.pulse_reports_dir.glob(f"{profile.id}-*.md"))
+                if settings.pulse_reports_dir.is_dir()
+                else []
+            )
+            if has_db or reports:
+                profiles_with_data.append(profile.id)
+                existing_report_count += len(reports)
+
+    if profiles_with_data and not yes:
         confirmed = click.confirm(
-            f"Existing data found for '{profile.id}'. Sweep its SQLite history and "
-            f"{len(existing_reports)} report file(s) before initial load?",
+            f"Existing data found for [{', '.join(profiles_with_data)}]. "
+            f"Sweep their SQLite history and {existing_report_count} report file(s) before initial load?",
             default=False,
         )
         if not confirmed:
@@ -290,41 +327,48 @@ def init_cmd(
         selected_provider = cast(LLMProviderName, provider.lower())
 
     runner = PulsePipelineRunner(settings)
+    summaries: list[SyncRunSummary] = []
     try:
-        summary = asyncio.run(
-            runner.run_init(
-                profile_id=profile.id,
-                days=days,
-                since=since_dt,
-                provider_override=selected_provider,
-                auto_export=not no_export,
-                enable_curation=not no_curation,
+        for profile in target_profiles:
+            summary = asyncio.run(
+                runner.run_init(
+                    profile_id=profile.id,
+                    days=days,
+                    since=since_dt,
+                    provider_override=selected_provider,
+                    auto_export=not no_export,
+                    enable_curation=not no_curation,
+                )
             )
-        )
+            summaries.append(summary)
+            _render_run_summary(console, summary)
     except (ProfileLoadError, LLMProviderError, ValueError) as exc:
         raise click.ClickException(str(exc)) from exc
 
-    publish_result: PublishResult | None = None
     should_publish = not no_publish and not no_export and not mock
-    if should_publish:
+    if should_publish and summaries:
+        all_weeks = [w.iso_week for s in summaries for w in s.weeks]
         try:
             publish_result = publish_briefing_artifacts(
                 repo_root=Path.cwd(),
-                profile_id=summary.profile.id,
+                profile_ids=[s.profile.id for s in summaries],
                 mode="init",
-                iso_weeks=[w.iso_week for w in summary.weeks],
+                iso_weeks=all_weeks,
                 export_path=settings.pulse_export_path,
                 reports_dir=settings.pulse_reports_dir,
             )
         except PublishError as exc:
-            _render_run_summary(console, summary, None)
             raise click.ClickException(str(exc)) from exc
-
-    _render_run_summary(console, summary, publish_result)
+        _render_publish_result(console, publish_result)
 
 
 @main.command("sync")
-@click.option("--profile", "profile_id", default=None, help="Topic Profile ID (e.g. ai-sdlc).")
+@click.option(
+    "--profile",
+    "profile_ids",
+    multiple=True,
+    help="Target Topic Profile ID (repeatable; defaults to ALL initialized profiles).",
+)
 @click.option(
     "--days",
     type=click.IntRange(1, MAX_INIT_LOOKBACK_DAYS),
@@ -352,7 +396,7 @@ def init_cmd(
 @click.option("--no-publish", is_flag=True, help="Do not auto-commit and push to GitHub Pages.")
 @click.option("--no-curation", is_flag=True, help="[dev] Skip Layer 3 Editor-in-Chief pass.")
 def sync_cmd(
-    profile_id: str | None,
+    profile_ids: tuple[str, ...],
     days: int | None,
     since_raw: str | None,
     iso_week: str | None,
@@ -371,6 +415,31 @@ def sync_cmd(
     console = _console()
     since_dt = _parse_since_option(since_raw)
 
+    try:
+        candidate_profiles = _resolve_target_profiles(settings, profile_ids)
+    except ProfileLoadError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    has_explicit_window = days is not None or since_dt is not None or iso_week is not None
+    uninitialized_skipped: list[str] = []
+    target_profiles: list[TopicProfile] = []
+
+    if profile_ids or has_explicit_window:
+        target_profiles = candidate_profiles
+    else:
+        # All-profiles default: sync every initialized profile, warn cleanly on uninitialized ones
+        with PulseRepository(settings.pulse_db_path) as repo:
+            for profile in candidate_profiles:
+                if repo.get_profile_sync_state(profile.id) is not None:
+                    target_profiles.append(profile)
+                else:
+                    uninitialized_skipped.append(profile.id)
+
+        if not target_profiles:
+            raise click.ClickException(
+                "No profiles have been initialized yet. Run `uv run pulse init` first."
+            )
+
     selected_provider: LLMProviderName | None = None
     if mock:
         selected_provider = "mock"
@@ -378,39 +447,48 @@ def sync_cmd(
         selected_provider = cast(LLMProviderName, provider.lower())
 
     runner = PulsePipelineRunner(settings)
+    summaries: list[SyncRunSummary] = []
     try:
-        summary = asyncio.run(
-            runner.run_sync(
-                profile_id=profile_id,
-                days=days,
-                since=since_dt,
-                iso_week=iso_week,
-                provider_override=selected_provider,
-                force_reval=force_reval,
-                auto_export=not no_export,
-                enable_curation=not no_curation,
+        for profile in target_profiles:
+            summary = asyncio.run(
+                runner.run_sync(
+                    profile_id=profile.id,
+                    days=days,
+                    since=since_dt,
+                    iso_week=iso_week,
+                    provider_override=selected_provider,
+                    force_reval=force_reval,
+                    auto_export=not no_export,
+                    enable_curation=not no_curation,
+                )
             )
-        )
+            summaries.append(summary)
+            _render_run_summary(console, summary)
     except (ProfileLoadError, LLMProviderError, SyncStateError, ValueError) as exc:
         raise click.ClickException(str(exc)) from exc
 
-    publish_result: PublishResult | None = None
+    if uninitialized_skipped:
+        skipped_str = ", ".join(uninitialized_skipped)
+        console.print(
+            f"[yellow]Skipped uninitialized profile(s):[/yellow] {skipped_str} "
+            f"(run `uv run pulse init --profile {uninitialized_skipped[0]}` to initialize)"
+        )
+
     should_publish = not no_publish and not no_export and not mock
-    if should_publish:
+    if should_publish and summaries:
+        all_weeks = [w.iso_week for s in summaries for w in s.weeks]
         try:
             publish_result = publish_briefing_artifacts(
                 repo_root=Path.cwd(),
-                profile_id=summary.profile.id,
+                profile_ids=[s.profile.id for s in summaries],
                 mode="sync",
-                iso_weeks=[w.iso_week for w in summary.weeks],
+                iso_weeks=all_weeks,
                 export_path=settings.pulse_export_path,
                 reports_dir=settings.pulse_reports_dir,
             )
         except PublishError as exc:
-            _render_run_summary(console, summary, None)
             raise click.ClickException(str(exc)) from exc
-
-    _render_run_summary(console, summary, publish_result)
+        _render_publish_result(console, publish_result)
 
 
 @main.command("export")
