@@ -87,5 +87,5 @@
 ### Stories & Tasks
 - [x] **M6-T1: Dynamic Lookback Timeframe Based on Last Run & User/Dev CLI Cleanup (ADR-0005)**
   - Authored [ADR-0005](adr/0005-dynamic-lookback-init-sync-publish-workflow.md) and implemented SQLite migration v3 (`profile_sync_state`, `purge_profile`), `pulse init` (timeframe prompt + scoped topic sweep + multi-week chronological backfill), dynamic `pulse sync` (`last_sync_at - 2h` overlap, 30d cap, same-week accumulation & multi-week creation), safe Git auto-publish (`src/pulse/presentation/publisher.py`), and separated Usage vs. Development commands across CLI, `README.md`, and `docs/USER_GUIDE.md`.
-- [ ] **M6-T2: Deep Source Research & Profile Feed Curation**
-  - Conduct a dedicated survey to identify and validate a stronger, higher-signal set of primary sources across `profiles/ai-sdlc.yaml` (and `profiles/appsec-pulse.yaml`) beyond the initial starter list.
+- [x] **M6-T2: Deep Source Research & Profile Feed Curation (ADR-0006)**
+  - Conducted a 50-feed empirical read-only probe, authored [ADR-0006](adr/0006-curated-source-catalog-and-signal-calibration.md), upgraded `profiles/ai-sdlc.yaml` to 30 active curated sources (10 labs/platforms, 10 engineering & eval leaders, 8 agent/eval GitHub Releases, 2 community channels) and `profiles/appsec-pulse.yaml` to 19 active sources (including primary research authority hierarchy over breaking aggregators), and verified sieve/dedup precision offline.

@@ -106,11 +106,12 @@ uv run pytest -v
 | **[3-Layer Deduplication, Providers & Ranker ADR (ADR-0003)](docs/adr/0003-event-deduplication-llm-providers-and-editorial-ranker.md)** | Layer 1 hybrid deduplication, 4-week novelty memory, hardened `agy` CLI & API providers, Editor-in-Chief curation pass, and soft diversity ranking. |
 | **[CLI, Exports & Briefing Reader UI ADR (ADR-0004)](docs/adr/0004-cli-exports-and-static-briefing-reader-ui.md)** | End-to-end `pulse` CLI, atomic `pulse.json` archive export, Jinja2 Markdown digests, and Editorial Briefing Reader SPA (`web/`). |
 | **[Dynamic Lookback, Init & Auto-Publish ADR (ADR-0005)](docs/adr/0005-dynamic-lookback-init-sync-publish-workflow.md)** | Dynamic lookback cursors (`profile_sync_state`), multi-week ISO bucketing, profile-scoped `pulse init`, safe Git Pages publishing, and User/Dev CLI separation. |
+| **[Curated Source Catalog & Calibration ADR (ADR-0006)](docs/adr/0006-curated-source-catalog-and-signal-calibration.md)** | 50-feed empirical probe, selection/rejection gates, and curated catalogs (`30` AI SDLC sources, `19` AppSec sources). |
 | **[System Design & Contracts](docs/design/architecture.md)** | Component boundaries, Pydantic v2 data schemas, SQLite tables, and `pulse.json` contract. |
 | **[Product & Engineering Backlog](docs/BACKLOG.md)** | Structured milestones (M1–M5) and actionable stories. |
 | **[User Guide & Operator Manual](docs/USER_GUIDE.md)** | CLI workflows, creating custom Topic Profiles, and scoring rubric guide. |
-| **[Reference Profile: AI SDLC](profiles/ai-sdlc.yaml)** | Seed product blogs, changelogs, HN queries, and editorial rubric for AI SDLC news. |
-| **[Second Profile: Cybersecurity & AppSec](profiles/appsec-pulse.yaml)** | Independent AppSec & vulnerability advisory profile proving 100% subject-agnosticism across backend, export, and reader UI. |
+| **[Reference Profile: AI SDLC](profiles/ai-sdlc.yaml)** | 30 empirically curated labs, changelogs, eval/engineering leaders, agent releases, and HN/Lobsters feeds for AI SDLC news. |
+| **[Second Profile: Cybersecurity & AppSec](profiles/appsec-pulse.yaml)** | 19 empirically curated advisories, security research labs, breaking feeds, and AppSec tooling releases proving subject-agnosticism. |
 | **[Project Directives (AGENTS.md)](AGENTS.md)** | Two-phase protocol, local verification commands, and pre-commit documentation parity gate. |
 
 ---
@@ -122,7 +123,7 @@ uv run pytest -v
 - [x] **Milestone 3:** Pluggable LLM Providers (`agy`, `gemini`, `openai_compat`, `ollama`, `mock`), 3-Layer Event Deduplication & Editorial Ranker *(ADR-0003 Complete)*
 - [x] **Milestone 4:** CLI (`pulse sync`, `pulse digest`, `pulse export`, `pulse profiles`, `pulse ui`), Markdown Reports & Editorial Briefing Reader Web UI *(ADR-0004 Complete)*
 - [x] **Milestone 5:** GitHub Pages Deployment (`https://cdr74.github.io/news-pulse/`), Multi-Profile Switching & Automated Releases *(Complete)*
-- [ ] **Milestone 6:** Dynamic Lookback (`pulse init` / `pulse sync` + Auto-Publish) & Curated Source Expansion *(M6-T1 Complete — 60 tests passing; M6-T2 Pending)*
+- [x] **Milestone 6:** Dynamic Lookback (`pulse init` / `pulse sync` + Auto-Publish) & Curated Source Expansion *(ADR-0005 & ADR-0006 Complete — 62 tests passing)*
 
 ---
 

@@ -3,7 +3,7 @@ id: "appsec-pulse"
 name: "Cybersecurity & AppSec Pulse"
 description: >-
   Weekly high-signal application security research, critical vulnerability advisories,
-  supply-chain incidents, and AppSec tooling releases for engineering and security teams.
+  supply-chain incidents, breaking breaches, and AppSec tooling releases.
 top_n: 10
 lookback_days: 7
 
@@ -17,7 +17,7 @@ categories:
 
 sources:
   # =========================================================================
-  # Official Advisories & Security Vendor Research
+  # Official Advisories & Primary Security Research (8 RSS/Atom)
   # =========================================================================
   - id: "cisa-advisories"
     name: "CISA Cybersecurity Advisories"
@@ -37,6 +37,33 @@ sources:
     enabled: true
     description: "Deep technical zero-day vulnerability research and exploitation write-ups."
 
+  - id: "portswigger-research"
+    name: "PortSwigger Research"
+    channel: "rss"
+    url: "https://portswigger.net/research/rss"
+    is_official_vendor: true
+    authority_weight: 1.35
+    enabled: true
+    description: "Original web and HTTP/API exploitation research from the Burp Suite research team."
+
+  - id: "datadog-security-labs"
+    name: "Datadog Security Labs"
+    channel: "rss"
+    url: "https://securitylabs.datadoghq.com/rss/feed.xml"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "Deep cloud security research, active threat analysis, and critical CVE disclosures."
+
+  - id: "chainguard-unchained"
+    name: "Chainguard Unchained"
+    channel: "rss"
+    url: "https://www.chainguard.dev/unchained/rss.xml"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "Open-source supply-chain compromises, malicious packages, and container hardening."
+
   - id: "github-security"
     name: "GitHub Security Blog"
     channel: "rss"
@@ -46,17 +73,26 @@ sources:
     enabled: true
     description: "Software supply chain security, secret scanning, CodeQL, and vulnerability disclosures."
 
-  - id: "portswigger-research"
-    name: "PortSwigger Research"
+  - id: "wiz-blog"
+    name: "Wiz Security Blog"
     channel: "rss"
-    url: "https://portswigger.net/research/rss"
+    url: "https://www.wiz.io/feed/rss.xml"
     is_official_vendor: true
-    authority_weight: 1.3
+    authority_weight: 1.25
     enabled: true
-    description: "Original web and HTTP/API exploitation research from the Burp Suite research team."
+    description: "Cloud, Kubernetes, and AI workload threat research and vulnerability disclosures."
+
+  - id: "cloudflare-security"
+    name: "Cloudflare Security Blog"
+    channel: "rss"
+    url: "https://blog.cloudflare.com/tag/security/rss/"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    description: "Edge security telemetry, DDoS/WAF defenses, and active agentic attack reports."
 
   # =========================================================================
-  # Independent Practitioner Research & Reporting
+  # Independent Practitioner & Breaking Security Reporting (6 RSS/Atom)
   # =========================================================================
   - id: "trail-of-bits"
     name: "Trail of Bits Blog"
@@ -76,6 +112,15 @@ sources:
     enabled: true
     description: "Investigative reporting on active breaches, ransomware, and threat actors."
 
+  - id: "snyk-blog"
+    name: "Snyk Security Blog"
+    channel: "rss"
+    url: "https://snyk.io/blog/feed.xml"
+    is_official_vendor: false
+    authority_weight: 1.15
+    enabled: true
+    description: "Developer-first AppSec advisories, dependency risks, and AI code security."
+
   - id: "schneier-security"
     name: "Schneier on Security"
     channel: "rss"
@@ -85,8 +130,26 @@ sources:
     enabled: true
     description: "Curated commentary on security engineering, cryptography, and policy."
 
+  - id: "bleepingcomputer"
+    name: "BleepingComputer"
+    channel: "rss"
+    url: "https://www.bleepingcomputer.com/feed/"
+    is_official_vendor: false
+    authority_weight: 0.95
+    enabled: true
+    description: "Fast-breaking security incident, zero-day, and breach reporting."
+
+  - id: "the-hacker-news"
+    name: "The Hacker News"
+    channel: "rss"
+    url: "https://feeds.feedburner.com/TheHackersNews"
+    is_official_vendor: false
+    authority_weight: 0.95
+    enabled: true
+    description: "High-cadence global cybersecurity news, malware campaigns, and CVE coverage."
+
   # =========================================================================
-  # AppSec Tooling Releases (GitHub Releases REST API)
+  # AppSec & Supply-Chain Tooling Releases (4 GitHub Releases)
   # =========================================================================
   - id: "semgrep-releases"
     name: "Semgrep Releases"
@@ -112,8 +175,32 @@ sources:
       include_prereleases: false
     description: "Container, IaC, SBOM, and vulnerability scanner releases."
 
+  - id: "osv-scanner-releases"
+    name: "Google OSV-Scanner Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/google/osv-scanner/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Google open-source dependency and lockfile vulnerability scanner releases."
+
+  - id: "cosign-releases"
+    name: "Sigstore Cosign Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/sigstore/cosign/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Container signing, SLSA provenance verification, and supply-chain tooling."
+
   # =========================================================================
-  # Community Signal & Corroboration
+  # Community Signal & Corroboration (1 Source)
   # =========================================================================
   - id: "hn-appsec"
     name: "HackerNews AppSec Stories"
@@ -136,7 +223,7 @@ sources:
 
 relevance_rules:
   required_any_patterns:
-    - '\b(?:cve-\d{4}-\d+|zero[- ]day|rce|xss|ssrf|csrf|sqli|auth(?:entication)? bypass|privilege escalation|supply[- ]chain|vulnerability|exploit|malware|ransomware|sandbox|sbom|codeql|semgrep|trivy|oauth|tls|cryptograph(?:y|ic)|appsec|advisory|patch|backdoor|breach)\b'
+    - '\b(?:cve-\d{4}-\d+|zero[- ]day|rce|xss|ssrf|csrf|sqli|auth(?:entication)? bypass|privilege escalation|supply[- ]chain|vulnerability|exploit|malware|ransomware|sandbox|sbom|codeql|semgrep|trivy|osv[- ]scanner|cosign|sigstore|oauth|tls|cryptograph(?:y|ic)|appsec|advisory|patch|backdoor|breach|compromised|waf|phishing)\b'
   negative_title_patterns:
     - '\b(?:hiring|job opening|we are hiring|series [a-d] funding|raises \$\d+m|podcast episode|webinar)\b'
 

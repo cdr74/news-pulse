@@ -2,8 +2,8 @@ version: "1.0"
 id: "ai-sdlc"
 name: "AI SDLC Product Pulse"
 description: >-
-  Weekly high-signal product launches, model/IDE updates, and practical engineering news
-  across AI-assisted software development lifecycles.
+  Weekly high-signal product launches, model/IDE updates, eval harnesses, and practical
+  engineering news across AI-assisted software development lifecycles.
 top_n: 10
 lookback_days: 7
 
@@ -17,7 +17,7 @@ categories:
 
 sources:
   # =========================================================================
-  # Official Product & Platform Vendor Announcements
+  # Official AI Labs & Developer Platforms (10 RSS/Atom)
   # =========================================================================
   - id: "github-blog"
     name: "GitHub Blog"
@@ -26,7 +26,16 @@ sources:
     is_official_vendor: true
     authority_weight: 1.3
     enabled: true
-    description: "GitHub Copilot, Actions, Advanced Security, and SDLC product releases."
+    description: "GitHub Copilot, Actions, Advanced Security, and SDLC engineering deep-dives."
+
+  - id: "github-changelog"
+    name: "GitHub Changelog"
+    channel: "rss"
+    url: "https://github.blog/changelog/feed/"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "Concise daily product ship announcements for Copilot, Actions, and security."
 
   - id: "openai-news"
     name: "OpenAI News"
@@ -35,7 +44,7 @@ sources:
     is_official_vendor: true
     authority_weight: 1.3
     enabled: true
-    description: "Model launches, Codex/developer tooling, and API capability updates."
+    description: "Model launches, Codex developer tooling, and API capability updates."
 
   - id: "google-developers-blog"
     name: "Google Developers Blog"
@@ -44,7 +53,34 @@ sources:
     is_official_vendor: true
     authority_weight: 1.25
     enabled: true
-    description: "Gemini developer tooling, IDE integrations, and AI SDK updates."
+    description: "Gemini developer tooling, ADK, Harbor evals, IDE integrations, and AI SDKs."
+
+  - id: "deepmind-blog"
+    name: "Google DeepMind Blog"
+    channel: "rss"
+    url: "https://deepmind.google/blog/rss.xml"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    description: "Frontier model releases, agent oversight, and applied safety engineering."
+
+  - id: "vscode-blog"
+    name: "Visual Studio Code Blog"
+    channel: "rss"
+    url: "https://code.visualstudio.com/feed.xml"
+    is_official_vendor: true
+    authority_weight: 1.3
+    enabled: true
+    description: "VS Code releases, Copilot agent mode, MCP client updates, and editor tooling."
+
+  - id: "gitlab-blog"
+    name: "GitLab Blog"
+    channel: "rss"
+    url: "https://about.gitlab.com/atom.xml"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    description: "GitLab Duo Agent Platform, CI/CD automation, and DevSecOps releases."
 
   - id: "cloudflare-blog"
     name: "Cloudflare Blog"
@@ -53,7 +89,7 @@ sources:
     is_official_vendor: true
     authority_weight: 1.2
     enabled: true
-    description: "Developer platform, Workers AI, security, and agent sandbox launches."
+    description: "Developer platform, Workers AI, edge security, and agent sandbox launches."
 
   - id: "jetbrains-blog"
     name: "JetBrains Blog"
@@ -64,8 +100,17 @@ sources:
     enabled: true
     description: "IDE releases, AI Assistant, Junie agent updates, and developer ergonomics."
 
+  - id: "huggingface-blog"
+    name: "Hugging Face Blog"
+    channel: "rss"
+    url: "https://huggingface.co/blog/feed.xml"
+    is_official_vendor: true
+    authority_weight: 1.2
+    enabled: true
+    description: "Open-weights coding models, inference acceleration, and evaluation benchmarks."
+
   # =========================================================================
-  # Practitioner Engineering Blogs & Curated Commentary
+  # Tier-1 AI Engineering, Quality & Eval Practitioners (10 RSS/Atom)
   # =========================================================================
   - id: "simon-willison"
     name: "Simon Willison's Weblog"
@@ -75,6 +120,60 @@ sources:
     authority_weight: 1.25
     enabled: true
     description: "High-signal technical tracking of LLM releases, coding agents, and developer tools."
+
+  - id: "hamel-husain"
+    name: "Hamel Husain"
+    channel: "rss"
+    url: "https://hamel.dev/index.xml"
+    is_official_vendor: false
+    authority_weight: 1.3
+    enabled: true
+    description: "Authoritative deep-dives into LLM evaluations, benchmarks, and error analysis."
+
+  - id: "addy-osmani"
+    name: "Addy Osmani (Elevate)"
+    channel: "rss"
+    url: "https://addyo.substack.com/feed"
+    is_official_vendor: false
+    authority_weight: 1.25
+    enabled: true
+    description: "Practical engineering and testing playbooks for coding agents and modern SDLC."
+
+  - id: "eugene-yan"
+    name: "Eugene Yan"
+    channel: "rss"
+    url: "https://eugeneyan.com/rss/"
+    is_official_vendor: false
+    authority_weight: 1.25
+    enabled: true
+    description: "Applied LLM system design patterns, evaluation rigor, and production engineering."
+
+  - id: "latent-space"
+    name: "Latent Space"
+    channel: "rss"
+    url: "https://www.latent.space/feed"
+    is_official_vendor: false
+    authority_weight: 1.2
+    enabled: true
+    description: "AI engineering news and technical roundups covering Anthropic, Cursor, and labs."
+
+  - id: "datadog-engineering"
+    name: "Datadog Engineering Blog"
+    channel: "rss"
+    url: "https://www.datadoghq.com/blog/engineering/index.xml"
+    is_official_vendor: false
+    authority_weight: 1.2
+    enabled: true
+    description: "Production CI/CD readiness, observability, and empirical AI agent engineering."
+
+  - id: "sourcegraph-blog"
+    name: "Sourcegraph Blog"
+    channel: "rss"
+    url: "https://sourcegraph.com/blog/rss.xml"
+    is_official_vendor: false
+    authority_weight: 1.2
+    enabled: true
+    description: "Coding agent design, code intelligence at scale, and automated review workflows."
 
   - id: "martin-fowler"
     name: "Martin Fowler"
@@ -99,12 +198,12 @@ sources:
     channel: "rss"
     url: "https://feed.infoq.com/"
     is_official_vendor: false
-    authority_weight: 1.1
+    authority_weight: 1.05
     enabled: true
     description: "Concise practitioner news across enterprise software engineering and AI tooling."
 
   # =========================================================================
-  # Official Release Changelogs (GitHub Releases REST API)
+  # Official Coding Agent, Testing & Eval Changelogs (8 GitHub Releases)
   # =========================================================================
   - id: "claude-code-releases"
     name: "Claude Code Releases"
@@ -130,8 +229,80 @@ sources:
       include_prereleases: false
     description: "Official OpenAI Codex CLI releases and developer updates."
 
+  - id: "gemini-cli-releases"
+    name: "Gemini CLI Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/google-gemini/gemini-cli/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Official Google Gemini CLI open-source terminal coding agent releases."
+
+  - id: "playwright-releases"
+    name: "Playwright Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/microsoft/playwright/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Microsoft Playwright browser automation, agent testing, and MCP releases."
+
+  - id: "promptfoo-releases"
+    name: "Promptfoo Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/promptfoo/promptfoo/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Open-source LLM evaluation, CI regression testing, and red-teaming CLI releases."
+
+  - id: "inspect-ai-releases"
+    name: "Inspect AI Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/UKGovernmentBEIS/inspect_ai/releases"
+    is_official_vendor: true
+    authority_weight: 1.25
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Open-source framework for reproducible LLM and sandboxed agent evaluations."
+
+  - id: "cline-releases"
+    name: "Cline Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/cline/cline/releases"
+    is_official_vendor: true
+    authority_weight: 1.15
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Open-source IDE coding agent releases and model/MCP integrations."
+
+  - id: "openhands-releases"
+    name: "OpenHands Releases"
+    channel: "github_releases"
+    url: "https://api.github.com/repos/All-Hands-AI/OpenHands/releases"
+    is_official_vendor: true
+    authority_weight: 1.15
+    enabled: true
+    query_params:
+      per_page: 10
+      include_prereleases: false
+    description: "Open-source autonomous software engineering agent platform releases."
+
   # =========================================================================
-  # Community Signal & Corroboration
+  # Community Signal & Corroboration (2 Sources)
   # =========================================================================
   - id: "hn-ai-sdlc"
     name: "HackerNews AI SDLC Stories"
@@ -142,19 +313,30 @@ sources:
     enabled: true
     query_params:
       queries:
+        - "anthropic"
+        - "cursor"
         - "claude code"
         - "github copilot"
         - "coding agent"
-        - "cursor ide"
         - "mcp server"
         - "llm eval"
+        - "windsurf"
       tags: "story"
       min_points: 50
-    description: "High-traction community discussions corroborating major product launches and practitioner reactions."
+    description: "High-traction community discussions corroborating major launches including Anthropic and Cursor."
+
+  - id: "lobsters-ai"
+    name: "Lobsters AI Tag"
+    channel: "rss"
+    url: "https://lobste.rs/t/ai.rss"
+    is_official_vendor: false
+    authority_weight: 1.0
+    enabled: true
+    description: "Practitioner-curated technical AI and software engineering discussions."
 
 relevance_rules:
   required_any_patterns:
-    - '\b(?:ai|llm|agent(?:ic)?|copilot|claude|gemini|gemma|openai|anthropic|gpt|cursor|windsurf|codex|junie|mcp|evals?|llm-as-judge|adk|rag|deepseek|qwen|llama|mistral)\b'
+    - '\b(?:ai|llms?|agent(?:s|ic)?|copilot|claude|gemini|gemma|openai|anthropic|gpt|cursor|windsurf|codex|junie|mcp|evals?|llm-as-judge|adk|rag|deepseek|qwen|llama|mistral|playwright|promptfoo|inspect|cline|openhands|gitlab duo|sourcegraph|vscode|visual studio code|benchmarks?|sandbox(?:es|ed|ing)?|harbor)\b'
   negative_title_patterns:
     - '\b(?:hiring|job opening|we are hiring|series [a-d] funding|raises \$\d+m|opening an? .* office)\b'
 
@@ -169,7 +351,7 @@ editorial_rubric:
   prioritize:
     - "Concrete shipped capabilities (GA releases, API/model launches, IDE/agent features, pricing or security changes)."
     - "Directly actionable impact on daily coding, code review, CI/CD, testing/evals, or enterprise governance."
-    - "Real practitioner experience reports with concrete lessons learned."
+    - "Real practitioner experience reports and empirical benchmark analyses with concrete lessons learned."
   deprioritize:
     - "Vague product teasers, waitlists without details, or pure funding announcements."
     - "Generic thought-leadership essays predicting the future without concrete tooling impact."

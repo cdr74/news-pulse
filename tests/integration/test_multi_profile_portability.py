@@ -12,7 +12,7 @@ from pulse.core.config import PulseSettings
 from pulse.core.models import RawNewsItem
 from pulse.core.profiles import discover_profiles, load_profile
 from pulse.ingestion import IngestionOrchestrator
-from pulse.pipeline import AntiFluffSieve, PulsePipelineRunner
+from pulse.pipeline import AntiFluffSieve, EventDeduplicator, PulsePipelineRunner
 from pulse.presentation import PulseExportBundle
 from pulse.providers import MockProvider
 
@@ -25,10 +25,86 @@ def test_discover_profiles_loads_both_ai_sdlc_and_appsec_profiles() -> None:
     assert "ai-sdlc" in ids
     assert "appsec-pulse" in ids
 
+    ai_sdlc = load_profile("ai-sdlc", Path("profiles"))
+    assert len(ai_sdlc.enabled_sources()) == 30
+    assert len(ai_sdlc.categories) == 6
+
     appsec = load_profile("appsec-pulse", Path("profiles"))
-    assert len(appsec.enabled_sources()) >= 8
-    assert len(appsec.categories) >= 5
-    assert appsec.rubric_hash() != load_profile("ai-sdlc", Path("profiles")).rubric_hash()
+    assert len(appsec.enabled_sources()) == 19
+    assert len(appsec.categories) == 6
+    assert appsec.rubric_hash() != ai_sdlc.rubric_hash()
+
+
+def test_curated_ai_sdlc_sieve_passes_new_eval_and_agent_sources() -> None:
+    ai_sdlc = load_profile("ai-sdlc", Path("profiles"))
+    sieve = AntiFluffSieve(ai_sdlc)
+
+    curated_samples = [
+        ("hamel-husain", "Lies, Damned Lies, and AI Benchmarks", "Evaluating benchmark validity."),
+        ("addy-osmani", "Testing for coding agents", "Deterministic verification loops."),
+        (
+            "datadog-engineering",
+            "How we measured whether our CI/CD tooling was ready for AI agents",
+            "Telemetry and sandbox latency.",
+        ),
+        ("playwright-releases", "Playwright Releases: v1.66.1", "New browser agent locators."),
+        ("promptfoo-releases", "Promptfoo Releases: 0.128.0", "CI regression assertions."),
+        ("inspect-ai-releases", "Inspect AI Releases: v0.3.298", "Sandboxed task evaluation."),
+    ]
+    for source_id, title, excerpt in curated_samples:
+        item = RawNewsItem(
+            profile_id="ai-sdlc",
+            source_id=source_id,
+            source_name=source_id,
+            source_channel="rss",
+            canonical_url=f"https://{source_id}.example.com/post",
+            title=title,
+            content_excerpt=excerpt,
+            published_at=NOW,
+            fetched_at=NOW,
+        )
+        assert sieve.evaluate(item).passed is True, f"Expected pass for {title!r}"
+
+
+def test_appsec_primary_research_beats_breaking_aggregators_in_stage2_dedup() -> None:
+    primary = RawNewsItem(
+        profile_id="appsec-pulse",
+        source_id="chainguard-unchained",
+        source_name="Chainguard Unchained",
+        source_channel="rss",
+        is_official_vendor=True,
+        authority_weight=1.3,
+        canonical_url="https://www.chainguard.dev/unchained/pymilvus-3-0-6-compromised",
+        title="pymilvus 3.0.6 compromised on PyPI supply-chain attack",
+        content_excerpt="Chainguard detected and blocked malicious pymilvus 3.0.6 on PyPI.",
+        published_at=NOW,
+        fetched_at=NOW,
+    )
+    aggregator = RawNewsItem(
+        profile_id="appsec-pulse",
+        source_id="bleepingcomputer",
+        source_name="BleepingComputer",
+        source_channel="rss",
+        is_official_vendor=False,
+        authority_weight=0.95,
+        canonical_url="https://www.bleepingcomputer.com/news/security/pymilvus-pypi-compromised",
+        title="Malicious pymilvus 3.0.6 package compromised on PyPI supply-chain attack",
+        content_excerpt=(
+            "Report citing https://www.chainguard.dev/unchained/pymilvus-3-0-6-compromised"
+        ),
+        published_at=NOW,
+        fetched_at=NOW,
+    )
+
+    clusters = EventDeduplicator().deduplicate(
+        [aggregator, primary],
+        profile_id="appsec-pulse",
+        iso_week="2026-W52",
+    )
+    assert len(clusters) == 1
+    assert clusters[0].canonical_url == primary.canonical_url
+    assert clusters[0].primary_source_id == "chainguard-unchained"
+    assert any(link.url == aggregator.canonical_url for link in clusters[0].related_links)
 
 
 def test_appsec_profile_sieve_filters_real_security_signals_vs_fluff() -> None:
