@@ -11,7 +11,7 @@ A lightweight, local-first, **subject-agnostic weekly product and practitioner n
 
 ---
 
-## 🎯 Why News Pulse?
+## Why News Pulse?
 
 Staying on top of fast-moving domains (such as **AI SDLC tooling**, cloud infrastructure, or security engineering) without drowning in hype, teasers, and 10 blog posts re-reporting the same announcement requires a purpose-built editorial pipeline:
 
@@ -23,7 +23,7 @@ Staying on top of fast-moving domains (such as **AI SDLC tooling**, cloud infras
 
 ---
 
-## 🏛️ High-Level Architecture
+## High-Level Architecture
 
 ```mermaid
 flowchart TD
@@ -56,7 +56,7 @@ flowchart TD
 
 ---
 
-## ⚡ Quickstart
+## Quickstart
 
 ### Prerequisites
 - **Python 3.12+** managed via [`uv`](https://astral.sh/uv)
@@ -96,7 +96,7 @@ uv run pytest -v
 
 ---
 
-## 📚 Documentation Index
+## Documentation Index
 
 | Document | Purpose |
 | :--- | :--- |
@@ -116,7 +116,7 @@ uv run pytest -v
 
 ---
 
-## 🗺️ Roadmap Milestones
+## Roadmap Milestones
 
 - [x] **Milestone 1:** Repository Baseline, Core Schemas, Profile Loader & SQLite Layer *(ADR-0001 Complete)*
 - [x] **Milestone 2:** Multi-Channel Ingestion (RSS/Atom, GitHub Releases, HN Algolia) & Stage 1 Anti-Fluff Sieve *(ADR-0002 Complete)*
